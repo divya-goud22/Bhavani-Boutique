@@ -1,0 +1,69 @@
+<svg width="600" height="800" viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="handloomGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#8B6914;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#B8860B;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#DAA520;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="threadGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#8B4513;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#D2691E;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8B4513;stop-opacity:1" />
+    </linearGradient>
+    <pattern id="handloomWeave" x="0" y="0" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="rgba(139,69,19,0.1)"/>
+      <path d="M0 12 L12 0" stroke="rgba(139,69,19,0.15)" stroke-width="0.5"/>
+      <path d="M0 0 L12 12" stroke="rgba(139,69,19,0.15)" stroke-width="0.5"/>
+      <path d="M6 0 L6 12" stroke="rgba(139,69,19,0.08)" stroke-width="0.3"/>
+      <path d="M0 6 L12 6" stroke="rgba(139,69,19,0.08)" stroke-width="0.3"/>
+    </pattern>
+  </defs>
+
+  <!-- Main saree body - handloom texture -->
+  <ellipse cx="300" cy="360" rx="240" ry="310" fill="url(#handloomGradient)" />
+  <ellipse cx="300" cy="360" rx="240" ry="310" fill="url(#handloomWeave)" />
+
+  <!-- Traditional border -->
+  <path d="M70 580 Q300 520 530 580" stroke="url(#threadGradient)" stroke-width="30" fill="none" />
+
+  <!-- Traditional temple border motifs -->
+  <g fill="#8B4513">
+    <polygon points="100,580 115,560 130,580" />
+    <polygon points="150,580 165,560 180,580" />
+    <polygon points="200,580 215,560 230,580" />
+    <polygon points="250,580 265,560 280,580" />
+    <polygon points="300,580 315,560 330,580" />
+    <polygon points="350,580 365,560 380,580" />
+    <polygon points="400,580 415,560 430,580" />
+    <polygon points="450,580 465,560 480,580" />
+    <polygon points="500,580 515,560 530,580" />
+  </g>
+
+  <!-- Pallu with traditional motifs -->
+  <path d="M100 140 Q300 90 500 140 Q460 280 300 350 Q140 280 100 140" fill="url(#handloomGradient)" opacity="0.9" />
+
+  <!-- Kalamkari/block print style motifs -->
+  <g fill="#8B4513" opacity="0.4">
+    <circle cx="200" cy="200" r="25" />
+    <circle cx="400" cy="200" r="25" />
+    <circle cx="300" cy="300" r="30" />
+    <rect x="270" y="380" width="60" height="60" transform="rotate(45 300 410)" />
+    <circle cx="180" cy="450" r="20" />
+    <circle cx="420" cy="450" r="20" />
+  </g>
+
+  <!-- Thread texture lines -->
+  <g stroke="rgba(139,69,19,0.15)" stroke-width="1">
+    <line x1="100" y1="200" x2="500" y2="200" />
+    <line x1="100" y1="250" x2="500" y2="250" />
+    <line x1="100" y1="300" x2="500" y2="300" />
+    <line x1="100" y1="360" x2="500" y2="360" />
+    <line x1="100" y1="420" x2="500" y2="420" />
+    <line x1="100" y1="480" x2="500" y2="480" />
+    <line x1="100" y1="540" x2="500" y2="540" />
+  </g>
+
+  <!-- Label -->
+  <text x="300" y="720" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#8B6914" text-anchor="middle">HANDLOOM KALAMKARI SAREE</text>
+  <text x="300" y="755" font-family="Arial, sans-serif" font-size="16" fill="#666" text-anchor="middle">Traditional Weave • Bhavani Boutique</text>
+</svg>

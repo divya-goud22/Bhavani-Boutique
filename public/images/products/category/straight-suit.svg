@@ -1,0 +1,51 @@
+<svg width="600" height="800" viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="suitGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1565C0;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#1976D2;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#2196F3;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="whiteGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#F5F5F5;stop-opacity:1" />
+    </linearGradient>
+    <pattern id="cottonTexture" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="rgba(0,0,0,0.02)"/>
+      <path d="M0 6 L6 0" stroke="rgba(0,0,0,0.03)" stroke-width="0.3"/>
+    </pattern>
+  </defs>
+
+  <!-- Straight kurta -->
+  <path d="M180 100 L160 450 L200 450 L220 100 Q240 80 300 80 Q360 80 380 100 L420 450 L460 450 L440 100 Q460 70 430 60 Q400 50 370 60 L230 60 Q200 50 170 60 Q140 70 160 100 Z" fill="url(#suitGradient)" />
+  <path d="M180 100 L160 450 L200 450 L220 100 Q240 80 300 80 Q360 80 380 100 L420 450 L460 450 L440 100 Q460 70 430 60 Q400 50 370 60 L230 60 Q200 50 170 60 Q140 70 160 100 Z" fill="url(#cottonTexture)" />
+
+  <!-- White piping/embroidery -->
+  <path d="M180 100 L160 450" stroke="url(#whiteGradient)" stroke-width="3" fill="none" />
+  <path d="M440 100 L460 450" stroke="url(#whiteGradient)" stroke-width="3" fill="none" />
+  <path d="M200 100 L220 100" stroke="url(#whiteGradient)" stroke-width="3" fill="none" />
+  <path d="M380 100 L400 100" stroke="url(#whiteGradient)" stroke-width="3" fill="none" />
+
+  <!-- Neckline -->
+  <path d="M260 100 Q300 80 340 100" stroke="url(#whiteGradient)" stroke-width="4" fill="none" />
+
+  <!-- Buttons -->
+  <g fill="url(#whiteGradient)">
+    <circle cx="300" cy="160" r="6" />
+    <circle cx="300" cy="200" r="6" />
+    <circle cx="300" cy="240" r="6" />
+    <circle cx="300" cy="280" r="6" />
+    <circle cx="300" cy="320" r="6" />
+  </g>
+
+  <!-- Straight pants -->
+  <path d="M160 450 Q140 580 180 720 L220 720 Q200 580 240 450 Z" fill="#0D47A1" />
+  <path d="M380 450 Q400 580 360 720 L320 720 Q340 580 300 450 Z" fill="#0D47A1" />
+
+  <!-- Dupatta -->
+  <path d="M100 130 Q300 180 500 130 L480 330 Q300 280 120 330 Z" fill="url(#whiteGradient)" opacity="0.7" />
+  <path d="M120 140 Q300 190 480 140 L460 310 Q300 260 140 310 Z" fill="rgba(255,255,255,0.3)" />
+
+  <!-- Label -->
+  <text x="300" y="760" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#1565C0" text-anchor="middle">COTTON STRAIGHT SUIT SET</text>
+  <text x="300" y="785" font-family="Arial, sans-serif" font-size="16" fill="#666" text-anchor="middle">Pure Cotton • Everyday Comfort • Bhavani Boutique</text>
+</svg>

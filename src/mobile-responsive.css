@@ -1,0 +1,177 @@
+/* ==========================================================================
+   Bhavani Boutique — Premium Mobile-Responsive Layer
+   --------------------------------------------------------------------------
+   Mobile-first overrides. Loaded AFTER App.jsx inline styles via main.jsx.
+   Desktop (>=769px) is intentionally left almost untouched.
+   Breakpoints tested by design: 320 / 360 / 375 / 390 / 414 / 430 / 768.
+   Brand: maroon #4c0a18/#6d123f, deep blue #070d1a, gold #f6c85f.
+   ========================================================================== */
+
+:root {
+  --bb-maroon: #6d123f;
+  --bb-nav-height: 64px;
+  --bb-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* --- Global safety: nothing scrolls sideways, images never overflow --- */
+html, body { max-width: 100%; overflow-x: hidden; }
+body { -webkit-text-size-adjust: 100%; }
+img { max-width: 100%; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+
+/* Touch targets: comfortable tap size on coarse pointers (phones) */
+@media (pointer: coarse) {
+  button, a { min-height: 40px; }
+}
+
+/* ==========================================================================
+   MOBILE  <=768px
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Page frame: bottom-nav clearance + safe-area (iPhone home indicator) */
+  .bb-app { padding-bottom: calc(var(--bb-nav-height) + var(--bb-safe-bottom) + 8px) !important; }
+
+  /* --- Header: compact, no wrap overflow, single row --- */
+  .bb-header { padding: 10px 14px !important; }
+  .bb-header-inner { flex-wrap: nowrap !important; gap: 10px !important; }
+  .bb-main-nav { display: none !important; }              /* replaced by bottom nav + drawer */
+  .bb-brand-title { font-size: 16px !important; white-space: nowrap; }
+  .bb-brand-sub { font-size: 8.5px !important; letter-spacing: 1.4px !important; }
+  .bb-brand-badge { width: 36px !important; height: 36px !important; min-width: 36px !important; font-size: 13px !important; }
+  .bb-header-actions { gap: 6px !important; margin-left: auto; }
+  .bb-header-actions button { min-width: 40px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+  .bb-search-input { width: 100% !important; max-width: 100%; font-size: 16px !important; /* 16px stops iOS zoom-on-focus */ }
+
+  /* Top announcement bar: smaller, single line ellipsis-safe */
+  .bb-topbar { padding: 7px 12px !important; font-size: 11px !important; }
+
+  /* --- Hero banner: full-bleed, phone-friendly height (both portrait & landscape) --- */
+  .bb-page-wrap { padding-left: 12px !important; padding-right: 12px !important; }
+  .bb-hero { height: 240px !important; min-height: 200px; border-radius: 12px !important; }
+  .bb-hero img { object-position: center !important; }
+  .bb-hero-btn { width: 38px !important; height: 38px !important; }
+  .bb-section-title { font-size: 21px !important; }
+  .bb-section-sub { font-size: 12px !important; }
+
+  /* --- Category circles: smaller, swipeable, no page overflow --- */
+  .bb-circle-scroll { padding-left: 4px !important; padding-right: 4px !important; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .bb-circle-item { width: 76px !important; min-width: 76px !important; font-size: 11px !important; }
+  .bb-circle-img { width: 68px !important; height: 68px !important; }
+
+  /* --- Trust cards: 2x2 on phones instead of squeezing 4 across --- */
+  .bb-trust-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+
+  /* --- Product rows: STOP the desktop marquee on mobile.
+         Show a clean 2-per-row grid the customer can scroll vertically.
+         Cards fill their column (inline flex-basis overridden). --- */
+  .bb-product-row { padding-left: 0 !important; padding-right: 0 !important; }
+  .bb-product-row .bb-marquee-track {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px !important;
+    width: 100% !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .bb-product-card {
+    flex: unset !important; width: 100% !important; min-width: 0 !important;
+  }
+  .bb-product-card img.bb-product-img { height: 190px !important; }
+  .bb-product-name {
+    white-space: normal !important;          /* wrap to 2 lines instead of cut-off */
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; min-height: 2.5em; font-size: 13px !important;
+  }
+  .bb-wishlist-btn { width: 40px !important; height: 40px !important; }   /* easy tap */
+  .bb-card-cta { opacity: 1 !important; pointer-events: auto !important; } /* hover-only CTA visible on touch */
+  .bb-row-arrow { display: none !important; }                               /* grid scrolls vertically */
+
+  /* --- Product detail: swipe-friendly gallery + readable info --- */
+  .bb-detail-gallery { scroll-snap-type: y proximity; -webkit-overflow-scrolling: touch; }
+  .bb-detail-gallery img { scroll-snap-align: start; }
+  .bb-detail-cols { grid-template-columns: 1fr !important; gap: 16px !important; }
+  .bb-size-btn, .bb-qty-btn { min-width: 48px !important; min-height: 48px !important; font-size: 15px !important; }
+
+  /* --- Cart / checkout: single column, full-width big buttons, 16px inputs --- */
+  .bb-cart-cols, .bb-checkout-cols { grid-template-columns: 1fr !important; }
+  .bb-checkout-input, input, select, textarea { font-size: 16px !important; } /* prevents iOS auto-zoom */
+  .bb-cta-primary { min-height: 54px !important; font-size: 16px !important; width: 100%; }
+
+  /* --- Modals / drawers / popups: fit screen, sheet-style from bottom --- */
+  .bb-modal { max-width: calc(100vw - 24px) !important; max-height: calc(100dvh - 96px) !important; overflow-y: auto !important; border-radius: 14px !important; }
+  .bb-modal-overlay { align-items: flex-end !important; padding: 10px !important; }
+  .bb-drawer { width: min(86vw, 340px) !important; max-width: 340px !important; }
+  .bb-dropdown { left: auto !important; right: 0 !important; max-width: calc(100vw - 24px) !important; }
+
+  /* Footer stacks and clears the bottom nav */
+  .bb-footer-grid { grid-template-columns: 1fr !important; gap: 20px !important; }
+}
+
+/* Very small phones 320–359px: tighter type so nothing truncates */
+@media (max-width: 359px) {
+  .bb-brand-title { font-size: 14px !important; }
+  .bb-product-card img.bb-product-img { height: 160px !important; }
+  .bb-product-name { font-size: 12px !important; }
+  .bb-section-title { font-size: 19px !important; }
+  .bb-trust-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+}
+
+/* Large phones / small tablets 431–768px: slightly taller imagery */
+@media (min-width: 431px) and (max-width: 768px) {
+  .bb-hero { height: 300px !important; }
+  .bb-product-card img.bb-product-img { height: 230px !important; }
+}
+
+/* Tablet portrait 769–1024px: 3-per-row feel via narrower cards, keep desktop rows */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .bb-page-wrap { padding-left: 20px !important; padding-right: 20px !important; }
+  .bb-hero { height: 340px !important; }
+  .bb-trust-grid { grid-template-columns: repeat(4, 1fr) !important; }
+}
+
+/* ==========================================================================
+   BOTTOM NAVIGATION (mobile only) + STICKY PRODUCT CTA
+   ========================================================================== */
+.bb-bottom-nav { display: none; }
+@media (max-width: 768px) {
+  .bb-bottom-nav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 120;
+    height: calc(var(--bb-nav-height) + var(--bb-safe-bottom));
+    padding-bottom: var(--bb-safe-bottom);
+    background: #070d1a; border-top: 1px solid #243658;
+    box-shadow: 0 -6px 20px rgba(7, 13, 26, 0.28);
+  }
+  .bb-bottom-nav button {
+    flex: 1; background: transparent; border: none; cursor: pointer;
+    color: #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.2px; min-height: var(--bb-nav-height);
+    position: relative;
+  }
+  .bb-bottom-nav button.bb-active { color: #f6c85f; }
+  .bb-bottom-nav button.bb-active::before {
+    content: ''; position: absolute; top: 0; width: 28px; height: 3px;
+    border-radius: 0 0 4px 4px; background: #f6c85f;
+  }
+  .bb-bottom-badge {
+    position: absolute; top: 6px; right: calc(50% - 20px);
+    background: #6d123f; color: #fff; border-radius: 999px;
+    min-width: 17px; height: 17px; padding: 0 5px; font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; line-height: 1;
+  }
+  /* Sticky add-to-cart sits above bottom nav on product detail (mobile) */
+  .bb-sticky-cta {
+    display: flex !important; position: fixed; left: 12px; right: 12px; z-index: 115;
+    bottom: calc(var(--bb-nav-height) + var(--bb-safe-bottom) + 10px);
+  }
+  .bb-sticky-cta button { flex: 1; min-height: 54px; border-radius: 12px; font-size: 16px; font-weight: 800; }
+}
+
+/* Sticky CTA hidden on desktop (inline CTA already exists there) */
+.bb-sticky-cta { display: none; }
+
+/* Reduce motion: respect users who prefer calm scrolling */
+@media (prefers-reduced-motion: reduce) {
+  .bb-marquee-track { animation: none !important; }
+  * { scroll-behavior: auto !important; }
+}

@@ -1650,7 +1650,7 @@ export default function App() {
           {smallLabel}
         </div>
       )}
-      <h2 style={{ margin: 0, fontSize: "27px", fontWeight: 700, fontFamily: UNIFIED_FONT, letterSpacing: "-0.2px", color: "#1c1917" }}>
+      <h2 className="bb-section-title" style={{ margin: 0, fontSize: "27px", fontWeight: 700, fontFamily: UNIFIED_FONT, letterSpacing: "-0.2px", color: "#1c1917" }}>
         {bigTitle}
       </h2>
     </div>
@@ -1680,6 +1680,7 @@ export default function App() {
 
     return (
       <div
+        className="bb-product-card"
         key={`${saree.id}-${keySuffix}`}
         onMouseEnter={() => setHoveredCardId(`${saree.id}-${keySuffix}`)}
         onMouseLeave={() => setHoveredCardId(null)}
@@ -1702,6 +1703,7 @@ export default function App() {
         <div>
           <div style={{ position: "relative", overflow: "hidden", backgroundColor: "#faf8f4" }}>
             <img
+              className="bb-product-img"
               src={saree.image}
               alt={saree.name}
               loading="lazy"
@@ -1723,6 +1725,7 @@ export default function App() {
             </span>
 
             <button
+              className="bb-wishlist-btn"
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -1734,7 +1737,7 @@ export default function App() {
               <HeartIcon filled={isSaved} />
             </button>
 
-            <div style={{ position: "absolute", left: "9px", right: "9px", bottom: "9px", opacity: isHovered ? 1 : 0, pointerEvents: isHovered ? "auto" : "none", transition: "opacity 0.2s ease" }}>
+            <div className="bb-card-cta" style={{ position: "absolute", left: "9px", right: "9px", bottom: "9px", opacity: isHovered ? 1 : 0, pointerEvents: isHovered ? "auto" : "none", transition: "opacity 0.2s ease" }}>
               <button
                 type="button"
                 onClick={(e) => {
@@ -1754,6 +1757,7 @@ export default function App() {
             </div>
 
             <h3
+              className="bb-product-name"
               onClick={() => openSelectOptionsModal(saree)}
               style={{ margin: "0 0 6px", fontSize: isLargeCard ? "14px" : "13px", lineHeight: 1.25, fontFamily: UNIFIED_FONT, fontWeight: 700, color: "#1c1917", cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
             >
@@ -1786,10 +1790,10 @@ export default function App() {
     }
 
     return (
-      <div style={{ position: "relative", width: "100%", padding: "4px 0" }}>
+      <div className="bb-product-row" style={{ position: "relative", width: "100%", padding: "4px 0" }}>
         <button
           type="button"
-          aria-label="Scroll Images Left"
+          className="bb-row-arrow" aria-label="Scroll Images Left"
           onClick={() => nudgeRowByArrow(rowKey, -1)}
           style={{ position: "absolute", top: "50%", left: "6px", transform: "translateY(-50%)", zIndex: 6, width: "36px", height: "36px", borderRadius: "999px", border: `1.5px solid ${DARK_BLUE_PRIMARY}`, backgroundColor: "rgba(255, 255, 255, 0.94)", color: DARK_BLUE_PRIMARY, fontSize: "20px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(0,0,0,0.14)" }}
         >
@@ -1805,7 +1809,7 @@ export default function App() {
         >
           <div
             key={rowKey}
-            className={disableAutoMove ? "" : "bb-marquee-track"}
+            className="bb-marquee-track"
             style={{
               display: "flex",
               flexDirection: "row",
@@ -1821,7 +1825,7 @@ export default function App() {
 
         <button
           type="button"
-          aria-label="Scroll Images Right"
+          className="bb-row-arrow" aria-label="Scroll Images Right"
           onClick={() => nudgeRowByArrow(rowKey, 1)}
           style={{ position: "absolute", top: "50%", right: "6px", transform: "translateY(-50%)", zIndex: 6, width: "36px", height: "36px", borderRadius: "999px", border: `1.5px solid ${DARK_BLUE_PRIMARY}`, backgroundColor: "rgba(255, 255, 255, 0.94)", color: DARK_BLUE_PRIMARY, fontSize: "20px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(0,0,0,0.14)" }}
         >
@@ -1897,7 +1901,7 @@ export default function App() {
       : "All Collections";
 
   return (
-    <div style={{ fontFamily: UNIFIED_FONT, backgroundColor: "#ffffff", color: "#1c1917", minHeight: "100vh", fontSize: "14px" }}>
+    <div className="bb-app" style={{ fontFamily: UNIFIED_FONT, backgroundColor: "#ffffff", color: "#1c1917", minHeight: "100vh", fontSize: "14px" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
         @keyframes bbFadeUp {
@@ -1933,7 +1937,7 @@ export default function App() {
       `}</style>
 
       {/* Top Bar (Maroon) */}
-      <div style={{ backgroundColor: MAROON_TOP_BAR, color: "#fff5f7", borderBottom: "1px solid #721327", padding: "8px 24px", fontSize: "12.5px", fontWeight: 600, letterSpacing: "0.3px" }}>
+      <div className="bb-topbar" style={{ backgroundColor: MAROON_TOP_BAR, color: "#fff5f7", borderBottom: "1px solid #721327", padding: "8px 24px", fontSize: "12.5px", fontWeight: 600, letterSpacing: "0.3px" }}>
         <div style={{ maxWidth: "1440px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
           <button
             type="button"
@@ -1960,8 +1964,8 @@ export default function App() {
       </div>
 
       {/* Header */}
-      <header ref={headerNavRef} style={{ position: "sticky", top: 0, zIndex: 80, backgroundColor: HEADER_DEEP_BLUE, borderBottom: `1px solid ${DARK_BLUE_BORDER}`, padding: "13px 32px", color: "#f8fafc" }}>
-        <div style={{ maxWidth: "1440px", margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "20px" }}>
+      <header ref={headerNavRef} className="bb-header" style={{ position: "sticky", top: 0, zIndex: 80, backgroundColor: HEADER_DEEP_BLUE, borderBottom: `1px solid ${DARK_BLUE_BORDER}`, padding: "13px 32px", color: "#f8fafc" }}>
+        <div className="bb-header-inner" style={{ maxWidth: "1440px", margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "20px" }}>
           <button
             onClick={() => resetToHomeView(false)}
             onMouseEnter={() => setHoveredNavKey("brand")}
@@ -1979,20 +1983,20 @@ export default function App() {
               transition: "transform 0.22s ease",
             }}
           >
-            <span style={{ width: "42px", height: "42px", minWidth: "42px", borderRadius: "999px", border: `2px solid ${DARK_BLUE_GOLD}`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: DARK_BLUE_GOLD, backgroundColor: DARK_BLUE_SECONDARY, fontSize: "15px", fontFamily: UNIFIED_FONT }}>
+            <span className="bb-brand-badge" style={{ width: "42px", height: "42px", minWidth: "42px", borderRadius: "999px", border: `2px solid ${DARK_BLUE_GOLD}`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: DARK_BLUE_GOLD, backgroundColor: DARK_BLUE_SECONDARY, fontSize: "15px", fontFamily: UNIFIED_FONT }}>
               BB
             </span>
             <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-              <div style={{ fontWeight: 700, fontSize: "19px", lineHeight: 1.2, letterSpacing: "0.2px", color: "#ffffff", fontFamily: UNIFIED_FONT }}>
+              <div className="bb-brand-title" style={{ fontWeight: 700, fontSize: "19px", lineHeight: 1.2, letterSpacing: "0.2px", color: "#ffffff", fontFamily: UNIFIED_FONT }}>
                 Bhavani Boutique
               </div>
-              <div style={{ fontSize: "10.5px", letterSpacing: "2px", lineHeight: 1.25, fontWeight: 700, color: DARK_BLUE_GOLD }}>
+              <div className="bb-brand-sub" style={{ fontSize: "10.5px", letterSpacing: "2px", lineHeight: 1.25, fontWeight: 700, color: DARK_BLUE_GOLD }}>
                 SAREES AND DRESSES
               </div>
             </div>
           </button>
 
-          <nav style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px" }}>
+          <nav className="bb-main-nav" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px" }}>
             <button
               onClick={() => resetToHomeView(false)}
               onMouseEnter={() => setHoveredNavKey("Home")}
@@ -2078,14 +2082,14 @@ export default function App() {
             </button>
           </nav>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
+          <div className="bb-header-actions" style={{ display: "flex", alignItems: "center", gap: "15px" }}>
             {showSearchBar && (
               <input
                 type="text"
                 placeholder="Search sarees or dresses..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{ width: "190px", padding: "7px 13px", borderRadius: "999px", border: `1px solid ${DARK_BLUE_BORDER}`, fontSize: "13px", backgroundColor: DARK_BLUE_SECONDARY, color: "#ffffff", outline: "none" }}
+                className="bb-search-input" style={{ width: "190px", padding: "7px 13px", borderRadius: "999px", border: `1px solid ${DARK_BLUE_BORDER}`, fontSize: "13px", backgroundColor: DARK_BLUE_SECONDARY, color: "#ffffff", outline: "none" }}
               />
             )}
 
@@ -2128,7 +2132,7 @@ export default function App() {
 
       {/* Full-Screen Banner */}
       {isHomeLanding && (
-        <section style={{ position: "relative", width: "100vw", maxWidth: "100%", height: "100vh", minHeight: "540px", backgroundColor: "#fdf9ef", overflow: "hidden" }}>
+        <section className="bb-hero" style={{ position: "relative", width: "100vw", maxWidth: "100%", height: "100vh", minHeight: "540px", backgroundColor: "#fdf9ef", overflow: "hidden" }}>
           <img
             key={currentBanner.src}
             src={currentBanner.src}
@@ -2139,7 +2143,7 @@ export default function App() {
 
           <button
             onClick={handlePrevSlide}
-            aria-label="Previous Banner"
+            className="bb-hero-btn" aria-label="Previous Banner"
             style={{ position: "absolute", top: "50%", left: "20px", transform: "translateY(-50%)", width: "42px", height: "42px", borderRadius: "999px", border: "1px solid rgba(255,255,255,0.75)", backgroundColor: "rgba(15, 23, 42, 0.72)", color: "#ffffff", fontSize: "20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
           >
             ‹
@@ -2147,7 +2151,7 @@ export default function App() {
 
           <button
             onClick={handleNextSlide}
-            aria-label="Next Banner"
+            className="bb-hero-btn" aria-label="Next Banner"
             style={{ position: "absolute", top: "50%", right: "20px", transform: "translateY(-50%)", width: "42px", height: "42px", borderRadius: "999px", border: "1px solid rgba(255,255,255,0.75)", backgroundColor: "rgba(15, 23, 42, 0.72)", color: "#ffffff", fontSize: "20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
           >
             ›
@@ -2480,11 +2484,11 @@ export default function App() {
             </span>
           </div>
 
-          <div style={{ maxWidth: "1360px", margin: "0 auto", padding: "24px 32px 32px", display: "grid", gridTemplateColumns: "minmax(360px, 1.25fr) minmax(320px, 1fr)", gap: "32px", alignItems: "start" }}>
+          <div className="bb-detail-cols" style={{ maxWidth: "1360px", margin: "0 auto", padding: "24px 32px 32px", display: "grid", gridTemplateColumns: "minmax(360px, 1.25fr) minmax(320px, 1fr)", gap: "32px", alignItems: "start" }}>
             <div style={{ position: "relative" }}>
               <div
                 ref={detailImageGalleryRef}
-                className="bb-circle-scroll"
+                className="bb-circle-scroll bb-detail-gallery"
                 style={{
                   maxHeight: "650px",
                   overflowY: "auto",
@@ -2689,7 +2693,7 @@ export default function App() {
                           setModalSize(sz);
                           setShowSizePrompt(false);
                         }}
-                        style={{ minWidth: "46px", padding: "8px 14px", borderRadius: "7px", border: activeSz ? "2px solid #111827" : "1px solid #e5e7eb", backgroundColor: activeSz ? "#111827" : "#f9fafb", color: activeSz ? "#ffffff" : "#111827", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
+                        className="bb-size-btn" style={{ minWidth: "46px", padding: "8px 14px", borderRadius: "7px", border: activeSz ? "2px solid #111827" : "1px solid #e5e7eb", backgroundColor: activeSz ? "#111827" : "#f9fafb", color: activeSz ? "#ffffff" : "#111827", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
                       >
                         {sz}
                       </button>
@@ -2787,6 +2791,12 @@ export default function App() {
             </div>
           </div>
 
+          <div className="bb-sticky-cta">
+            <button type="button" disabled={activeProductModal.soldOut} onClick={handleBuyNowClick} style={{ border: "none", backgroundColor: activeProductModal.soldOut ? "#d1d5db" : !modalSize ? "#c29b9b" : "#6d123f", color: "#ffffff", cursor: "pointer", boxShadow: "0 8px 24px rgba(109,18,63,0.35)" }}>
+              {activeProductModal.soldOut ? "Out of Stock" : !modalSize ? "Select Size to Buy" : `Buy Now · ₹${activeProductModal.price.toLocaleString("en-IN")}`}
+            </button>
+          </div>
+
           <div
             ref={similarProductsSectionRef}
             style={{
@@ -2807,7 +2817,7 @@ export default function App() {
 
       {/* MAIN CATALOGS / PRODUCTS SECTION */}
       {!activeProductModal && !isCheckoutOpen && !activeInfoPage && !isOrdersPageOpen && (
-        <main ref={productsSectionRef} style={{ maxWidth: "1440px", margin: "0 auto", padding: "24px 32px 36px" }}>
+        <main ref={productsSectionRef} className="bb-page-wrap" style={{ maxWidth: "1440px", margin: "0 auto", padding: "24px 32px 36px" }}>
           <div style={{ display: "grid", gridTemplateColumns: showFilterSidebar ? "295px 1fr" : "1fr", gap: "28px", alignItems: "start" }}>
             {showFilterSidebar && (
               <aside style={{ backgroundColor: "#ffffff", border: "1px solid #d6d3d1", borderRadius: "12px", padding: "22px", position: "sticky", top: "78px", boxShadow: "0 4px 16px rgba(15, 23, 42, 0.05)" }}>
@@ -3100,6 +3110,7 @@ export default function App() {
                             const isCircleHovered = hoveredCircleTitle === `${col.title}-${idx}`;
                             return (
                               <button
+                                className="bb-circle-item"
                                 key={`${col.title}-${idx}`}
                                 type="button"
                                 onClick={() => selectSubCategory(col.groupName, col.subName)}
@@ -3107,7 +3118,7 @@ export default function App() {
                                 onMouseLeave={() => setHoveredCircleTitle("")}
                                 style={{ flex: "0 0 146px", minWidth: "146px", fontFamily: UNIFIED_FONT, background: "transparent", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", padding: "4px" }}
                               >
-                                <div style={{ width: "114px", height: "114px", borderRadius: "999px", overflow: "hidden", border: isCircleHovered ? `3px solid ${DARK_BLUE_GOLD}` : "2.5px solid #94a3b8", backgroundColor: DARK_BLUE_SECONDARY }}>
+                                <div className="bb-circle-img" style={{ width: "114px", height: "114px", borderRadius: "999px", overflow: "hidden", border: isCircleHovered ? `3px solid ${DARK_BLUE_GOLD}` : "2.5px solid #94a3b8", backgroundColor: DARK_BLUE_SECONDARY }}>
                                   <img src={col.image} alt={col.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 18%", display: "block" }} />
                                 </div>
                                 <div style={{ fontSize: "12.5px", fontWeight: 700, fontFamily: UNIFIED_FONT, color: isCircleHovered ? DARK_BLUE_GOLD : "#f8fafc", textAlign: "center", lineHeight: 1.25 }}>
@@ -4452,7 +4463,7 @@ export default function App() {
 
       {/* Trust Strip (Light) - Colored Logos Only */}
       <section style={{ backgroundColor: "#f7f5f0", borderTop: "1px solid #e7e5e4", padding: "22px 32px" }}>
-        <div style={{ maxWidth: "1440px", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "14px" }}>
+        <div className="bb-trust-grid" style={{ maxWidth: "1440px", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "14px" }}>
           {TRUST_CARDS.map((card) => (
             <div key={card.title} style={{ backgroundColor: "#ffffff", border: "1px solid #e7e5e4", borderRadius: "10px", padding: "14px 16px", display: "flex", alignItems: "center", gap: "12px", boxShadow: "0 2px 8px rgba(0,0,0,0.03)" }}>
               <div style={{ width: "36px", height: "36px", borderRadius: "999px", backgroundColor: card.bg, color: card.color, border: `1px solid ${card.color}33`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -4470,7 +4481,7 @@ export default function App() {
       {/* Footer (Dark Blue with 4 Columns) */}
       <footer ref={contactSectionRef} style={{ backgroundColor: DARK_BLUE_PRIMARY, color: "#f8fafc", padding: "40px 32px 24px", borderTop: `1px solid ${DARK_BLUE_BORDER}` }}>
         <div style={{ maxWidth: "1440px", margin: "0 auto" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "28px", paddingBottom: "28px", borderBottom: `1px solid ${DARK_BLUE_BORDER}` }}>
+          <div className="bb-footer-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "28px", paddingBottom: "28px", borderBottom: `1px solid ${DARK_BLUE_BORDER}` }}>
             <div>
               <div style={{ fontWeight: 700, fontSize: "19px", color: "#ffffff", fontFamily: UNIFIED_FONT }}>Bhavani Boutique</div>
               <div style={{ fontSize: "10.5px", letterSpacing: "2px", color: DARK_BLUE_GOLD, marginTop: "3px", fontWeight: 700 }}>SAREES AND DRESSES</div>
@@ -4610,6 +4621,32 @@ export default function App() {
           </div>
         </div>
       </footer>
+      {/* BOTTOM NAVIGATION (Mobile) */}
+      <nav className="bb-bottom-nav">
+        <button className={navMode === "Home" ? "bb-active" : ""} onClick={() => resetToHomeView(false)}>
+          <span>🏠</span> Home
+        </button>
+        <button onClick={() => setShowSearchBar((prev) => !prev)}>
+          <span>🔍</span> Search
+        </button>
+        <button onClick={() => setIsWishlistOpen(true)}>
+          <span style={{ position: "relative" }}>
+            ❤️
+            {wishlist.length > 0 && <span className="bb-bottom-badge">{wishlist.length}</span>}
+          </span>
+          Wishlist
+        </button>
+        <button onClick={openCheckoutFromBag}>
+          <span style={{ position: "relative" }}>
+            🛒
+            {cart.reduce((s, i) => s + i.qty, 0) > 0 && <span className="bb-bottom-badge">{cart.reduce((s, i) => s + i.qty, 0)}</span>}
+          </span>
+          Cart
+        </button>
+        <button onClick={handleOpenOrdersFlow}>
+          <span>👤</span> Account
+        </button>
+      </nav>
     </div>
   );
 }

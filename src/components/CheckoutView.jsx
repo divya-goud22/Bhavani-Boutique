@@ -78,7 +78,7 @@ export default function CheckoutView({
 
   if (orderPlaced) {
     return (
-      <section ref={checkoutSectionRef} id="checkout" style={{ backgroundColor: "#f7f6f2", borderBottom: "1px solid #e7e0cf", padding: "36px 32px 48px" }}>
+      <section ref={checkoutSectionRef} id="checkout" className="bb-checkout-section" style={{ backgroundColor: "#f7f6f2", borderBottom: "1px solid #e7e0cf", padding: "36px 32px 48px" }}>
         <div style={{ maxWidth: "560px", margin: "24px auto", padding: "34px", backgroundColor: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "12px", textAlign: "center", boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
           <div style={{ fontSize: "22px", fontWeight: 700, color: "#15803d", marginBottom: "8px" }}>✓ Order Confirmed!</div>
           <p style={{ fontSize: "13.5px", color: "#4b5563", marginBottom: "20px" }}>Thank you <strong>{fullName || "Customer"}</strong>! Paid <strong>₹{finalTotal.toLocaleString("en-IN")}</strong> via <strong>{paymentMethod}</strong> {paymentMethod === "Netbanking" && gatewayBank ? `(${gatewayBank})` : ""}.</p>
@@ -92,7 +92,7 @@ export default function CheckoutView({
   }
 
   return (
-    <section ref={checkoutSectionRef} id="checkout" style={{ backgroundColor: "#f7f6f2", borderBottom: "1px solid #e7e0cf", padding: "36px 32px 48px" }}>
+    <section ref={checkoutSectionRef} id="checkout" className="bb-checkout-section" style={{ backgroundColor: "#f7f6f2", borderBottom: "1px solid #e7e0cf", padding: "36px 32px 48px" }}>
       <div style={{ maxWidth: "1260px", margin: "0 auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "12px", marginBottom: "22px" }}>
           <div>
@@ -104,7 +104,7 @@ export default function CheckoutView({
 
         {checkoutError && <div style={{ padding: "11px 15px", borderRadius: "8px", backgroundColor: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "13px", fontWeight: 600, marginBottom: "18px" }}>{checkoutError}</div>}
 
-        <form onSubmit={handleProceedToPayment} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))", gap: "28px", alignItems: "start" }}>
+        <form onSubmit={handleProceedToPayment} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "28px", alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
             <div style={{ backgroundColor: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "10px", padding: "24px 26px", boxShadow: "0 1px 4px rgba(0,0,0,0.03)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "16px", fontWeight: 700, color: "#111827", marginBottom: "16px" }}><UserIcon /><span>Customer Information</span></div>
@@ -132,9 +132,9 @@ export default function CheckoutView({
               <div style={{ border: "1px solid #e5e7eb", borderRadius: "10px", padding: "18px", marginBottom: "18px", backgroundColor: "#ffffff" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "7px", fontSize: "14.5px", fontWeight: 700, color: "#111827", marginBottom: "10px" }}><MapPinIcon style={{ width: 16, height: 16 }} /><span>Enter Pincode</span></div>
                 <div style={{ fontSize: "11.5px", fontWeight: 600, color: "#4b5563", marginBottom: "6px" }}>Pincode</div>
-                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                  <input type="text" maxLength={6} placeholder="e.g. 508126" value={pinCode} onChange={(e) => { const val = e.target.value.replace(/\D/g, "").slice(0, 6); setPinCode(val); if (val.length === 6) { handleCheckPincode(val); } }} style={{ flex: 1, padding: "9px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", backgroundColor: pinCode ? "#eef4ff" : "#ffffff", fontSize: "13.5px", fontWeight: 600, color: "#111827", outline: "none" }} />
-                  <button type="button" onClick={() => handleCheckPincode()} disabled={pincodeLoading} style={{ padding: "9px 18px", borderRadius: "6px", border: "none", backgroundColor: DARK_BLUE_PRIMARY, color: "#ffffff", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>{pincodeLoading ? "..." : "Check"}</button>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
+                  <input type="text" maxLength={6} placeholder="e.g. 508126" value={pinCode} onChange={(e) => { const val = e.target.value.replace(/\D/g, "").slice(0, 6); setPinCode(val); if (val.length === 6) { handleCheckPincode(val); } }} style={{ flex: "1 1 200px", minWidth: "200px", padding: "9px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", backgroundColor: pinCode ? "#eef4ff" : "#ffffff", fontSize: "13.5px", fontWeight: 600, color: "#111827", outline: "none" }} />
+                  <button type="button" onClick={() => handleCheckPincode()} disabled={pincodeLoading} style={{ flex: "0 0 auto", whiteSpace: "nowrap", padding: "9px 18px", borderRadius: "6px", border: "none", backgroundColor: DARK_BLUE_PRIMARY, color: "#ffffff", fontSize: "12.5px", fontWeight: 700, cursor: "pointer" }}>{pincodeLoading ? "..." : "Check"}</button>
                 </div>
                 <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "7px", lineHeight: 1.4 }}>Enter your 6-digit pincode to auto-fill delivery details from our database.</div>
                 {pincodeError && <div style={{ marginTop: "8px", fontSize: "11.5px", color: "#b91c1c", fontWeight: 600 }}>{pincodeError}</div>}
@@ -153,12 +153,12 @@ export default function CheckoutView({
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "14px", marginBottom: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "14px", marginBottom: "14px" }}>
                 <div><label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "6px" }}>Area</label><input type="text" placeholder="Area / Post Office" value={areaName} onChange={(e) => setAreaName(e.target.value)} style={checkoutInputStyle} /></div>
                 <div><label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "6px" }}>City</label><input type="text" placeholder="City / District" value={cityName} onChange={(e) => setCityName(e.target.value)} style={checkoutInputStyle} /></div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "14px", marginBottom: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "14px", marginBottom: "14px" }}>
                 <div><label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "6px" }}>State</label><input type="text" placeholder="State" value={stateName} onChange={(e) => setStateName(e.target.value)} style={checkoutInputStyle} /></div>
                 <div><label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "6px" }}>Country</label><input type="text" value={countryRegion} onChange={(e) => setCountryRegion(e.target.value)} style={checkoutInputStyle} /></div>
               </div>

@@ -105,6 +105,9 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 
   /* Footer stacks and clears the bottom nav */
   .bb-footer-grid { grid-template-columns: 1fr !important; gap: 20px !important; }
+
+  /* Checkout section: add bottom padding to clear fixed bottom nav */
+  .bb-checkout-section { padding-bottom: calc(var(--bb-nav-height) + var(--bb-safe-bottom) + 48px) !important; }
 }
 
 /* Very small phones 320–359px: tighter type so nothing truncates */

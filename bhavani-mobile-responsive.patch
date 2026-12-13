@@ -1,0 +1,1078 @@
+From 73456e3e675954d3942095dc0bfa8e332b79259f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 14:25:16 +0000
+Subject: [PATCH 1/2] Mobile-first responsive redesign: bottom nav, drawer
+ menu, 2-col product grid, swipe gallery, sticky buy bar, mobile checkout &
+ modals
+
+- Add mobile.css (media-query layer; desktop >=1024px pixel-identical)
+- Add useIsMobile hook and mobile components (BottomNav, MenuDrawer, SearchSheet, StickyBuyBar, Gallery)
+- Additive className hooks in App.jsx; Razorpay/UPI/backend logic untouched
+- Remove pre-existing horizontal overflow (marquee rows) via overflow-x: clip
+---
+ index.html                                   |   3 +-
+ src/App.jsx                                  | 208 ++++++++++++++--
+ src/components/mobile/MobileBottomNav.jsx    |  27 +++
+ src/components/mobile/MobileGallery.jsx      |  32 +++
+ src/components/mobile/MobileIcons.jsx        |  13 +
+ src/components/mobile/MobileMenuDrawer.jsx   |  69 ++++++
+ src/components/mobile/MobileSearchSheet.jsx  |  31 +++
+ src/components/mobile/MobileStickyBuyBar.jsx |  27 +++
+ src/hooks/useIsMobile.js                     |  22 ++
+ src/main.jsx                                 |   1 +
+ src/mobile.css                               | 235 +++++++++++++++++++
+ 11 files changed, 641 insertions(+), 27 deletions(-)
+ create mode 100644 src/components/mobile/MobileBottomNav.jsx
+ create mode 100644 src/components/mobile/MobileGallery.jsx
+ create mode 100644 src/components/mobile/MobileIcons.jsx
+ create mode 100644 src/components/mobile/MobileMenuDrawer.jsx
+ create mode 100644 src/components/mobile/MobileSearchSheet.jsx
+ create mode 100644 src/components/mobile/MobileStickyBuyBar.jsx
+ create mode 100644 src/hooks/useIsMobile.js
+ create mode 100644 src/mobile.css
+
+diff --git a/index.html b/index.html
+index 8390bb9..eee6caf 100644
+--- a/index.html
++++ b/index.html
+@@ -2,7 +2,8 @@
+ <html lang="en">
+   <head>
+     <meta charset="UTF-8" />
+-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
++    <meta name="theme-color" content="#070d1a" />
+     <title>Divya Clothing</title>
+   </head>
+   <body>
+diff --git a/src/App.jsx b/src/App.jsx
+index 333166f..578e1f1 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -1,4 +1,11 @@
+ import React, { useEffect, useRef, useState } from "react";
++import useIsMobile from "./hooks/useIsMobile.js";
++import MobileBottomNav from "./components/mobile/MobileBottomNav.jsx";
++import MobileMenuDrawer from "./components/mobile/MobileMenuDrawer.jsx";
++import MobileSearchSheet from "./components/mobile/MobileSearchSheet.jsx";
++import MobileStickyBuyBar from "./components/mobile/MobileStickyBuyBar.jsx";
++import MobileGallery from "./components/mobile/MobileGallery.jsx";
++import { MenuI, SearchI as MSearchI, BagI as MBagI } from "./components/mobile/MobileIcons.jsx";
+ 
+ // ============================================================================
+ // EDITABLE STORE & SCANNER CONFIGURATION
+@@ -840,6 +847,12 @@ export default function App() {
+   const headerNavRef = useRef(null);
+   const skipNextPopstateRef = useRef(false);
+ 
++  const isMobile = useIsMobile();
++  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
++  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
++  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
++  const [mobileToast, setMobileToast] = useState("");
++
+   const [navMode, setNavMode] = useState("Home");
+   const [activeGroup, setActiveGroup] = useState("");
+   const [activeSubCategory, setActiveSubCategory] = useState("");
+@@ -1322,6 +1335,54 @@ export default function App() {
+     scrollToCheckoutSection();
+   };
+ 
++  // ---- Mobile navigation helpers (reuse existing handlers; no payment/backend logic touched) ----
++  const showMobileToast = (msg) => {
++    setMobileToast(msg);
++    setTimeout(() => setMobileToast(""), 2000);
++  };
++
++  const handleMobileCart = () => {
++    if (cart.length === 0) {
++      showMobileToast("Your bag is empty");
++      return;
++    }
++    openCheckoutFromBag();
++  };
++
++  const handleMobileAccount = () => {
++    if (loggedInUser) {
++      handleOpenOrdersFlow();
++      return;
++    }
++    setRedirectToOrdersAfterLogin(false);
++    setIsLoginOpen(true);
++  };
++
++  const handleMobileNewArrivals = () => {
++    pushViewHistory("new-arrivals");
++    setActiveProductModal(null);
++    setIsCheckoutOpen(false);
++    setActiveInfoPage("");
++    setIsOrdersPageOpen(false);
++    setNavMode("New Arrivals");
++    setActiveGroup("");
++    setActiveSubCategory("");
++    setPriceFilterActive(false);
++    setOpenDropdownGroup("");
++    setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 40);
++  };
++
++  const handleMobileSearchSubmit = () => {
++    setIsMobileSearchOpen(false);
++    setActiveProductModal(null);
++    setIsCheckoutOpen(false);
++    setActiveInfoPage("");
++    setIsOrdersPageOpen(false);
++    setTimeout(() => {
++      if (productsSectionRef.current) productsSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
++    }, 80);
++  };
++
+   const handleCheckPincode = async (codeOverride) => {
+     const cleanPin = (typeof codeOverride === "string" ? codeOverride : pinCode).replace(/\D/g, "").slice(0, 6);
+     if (cleanPin.length !== 6) {
+@@ -1681,6 +1742,7 @@ export default function App() {
+     return (
+       <div
+         key={`${saree.id}-${keySuffix}`}
++        className="bb-card"
+         onMouseEnter={() => setHoveredCardId(`${saree.id}-${keySuffix}`)}
+         onMouseLeave={() => setHoveredCardId(null)}
+         style={{
+@@ -1702,6 +1764,7 @@ export default function App() {
+         <div>
+           <div style={{ position: "relative", overflow: "hidden", backgroundColor: "#faf8f4" }}>
+             <img
++              className="bb-card-img"
+               src={saree.image}
+               alt={saree.name}
+               loading="lazy"
+@@ -1724,6 +1787,7 @@ export default function App() {
+ 
+             <button
+               type="button"
++              className="bb-card-heart"
+               onClick={(e) => {
+                 e.stopPropagation();
+                 toggleWishlist(saree.id);
+@@ -1734,7 +1798,7 @@ export default function App() {
+               <HeartIcon filled={isSaved} />
+             </button>
+ 
+-            <div style={{ position: "absolute", left: "9px", right: "9px", bottom: "9px", opacity: isHovered ? 1 : 0, pointerEvents: isHovered ? "auto" : "none", transition: "opacity 0.2s ease" }}>
++            <div className="bb-card-actions" style={{ position: "absolute", left: "9px", right: "9px", bottom: "9px", opacity: isHovered ? 1 : 0, pointerEvents: isHovered ? "auto" : "none", transition: "opacity 0.2s ease" }}>
+               <button
+                 type="button"
+                 onClick={(e) => {
+@@ -1754,6 +1818,7 @@ export default function App() {
+             </div>
+ 
+             <h3
++              className="bb-card-title"
+               onClick={() => openSelectOptionsModal(saree)}
+               style={{ margin: "0 0 6px", fontSize: isLargeCard ? "14px" : "13px", lineHeight: 1.25, fontFamily: UNIFIED_FONT, fontWeight: 700, color: "#1c1917", cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+             >
+@@ -1773,7 +1838,8 @@ export default function App() {
+   };
+ 
+   const renderMovingImagesRow = (items, rowKey, speedSeconds = 190, options = {}) => {
+-    const { isLargeCard = false, disableAutoMove = false } = options;
++    const { isLargeCard = false, disableAutoMove: disableAutoMoveOption = false } = options;
++    const disableAutoMove = disableAutoMoveOption || isMobile;
+     const safeItems = items.length > 0 ? items : [];
+     const displayItems = disableAutoMove ? safeItems : [...safeItems, ...safeItems];
+ 
+@@ -1786,7 +1852,7 @@ export default function App() {
+     }
+ 
+     return (
+-      <div style={{ position: "relative", width: "100%", padding: "4px 0" }}>
++      <div className="bb-row" style={{ position: "relative", width: "100%", padding: "4px 0" }}>
+         <button
+           type="button"
+           aria-label="Scroll Images Left"
+@@ -1805,7 +1871,7 @@ export default function App() {
+         >
+           <div
+             key={rowKey}
+-            className={disableAutoMove ? "" : "bb-marquee-track"}
++            className={disableAutoMove ? "bb-row-track" : "bb-marquee-track"}
+             style={{
+               display: "flex",
+               flexDirection: "row",
+@@ -1933,7 +1999,7 @@ export default function App() {
+       `}</style>
+ 
+       {/* Top Bar (Maroon) */}
+-      <div style={{ backgroundColor: MAROON_TOP_BAR, color: "#fff5f7", borderBottom: "1px solid #721327", padding: "8px 24px", fontSize: "12.5px", fontWeight: 600, letterSpacing: "0.3px" }}>
++      <div className="bb-topbar" style={{ backgroundColor: MAROON_TOP_BAR, color: "#fff5f7", borderBottom: "1px solid #721327", padding: "8px 24px", fontSize: "12.5px", fontWeight: 600, letterSpacing: "0.3px" }}>
+         <div style={{ maxWidth: "1440px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+           <button
+             type="button"
+@@ -1960,9 +2026,13 @@ export default function App() {
+       </div>
+ 
+       {/* Header */}
+-      <header ref={headerNavRef} style={{ position: "sticky", top: 0, zIndex: 80, backgroundColor: HEADER_DEEP_BLUE, borderBottom: `1px solid ${DARK_BLUE_BORDER}`, padding: "13px 32px", color: "#f8fafc" }}>
+-        <div style={{ maxWidth: "1440px", margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "20px" }}>
++      <header ref={headerNavRef} className="bb-header" style={{ position: "sticky", top: 0, zIndex: 80, backgroundColor: HEADER_DEEP_BLUE, borderBottom: `1px solid ${DARK_BLUE_BORDER}`, padding: "13px 32px", color: "#f8fafc" }}>
++        <div className="bb-header-inner" style={{ maxWidth: "1440px", margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "20px" }}>
++          <button type="button" className="bb-m-only bb-m-icon-btn bb-m-hamburger" aria-label="Open menu" onClick={() => setIsMobileMenuOpen(true)}>
++            <MenuI />
++          </button>
+           <button
++            className="bb-brand"
+             onClick={() => resetToHomeView(false)}
+             onMouseEnter={() => setHoveredNavKey("brand")}
+             onMouseLeave={() => setHoveredNavKey("")}
+@@ -1992,7 +2062,7 @@ export default function App() {
+             </div>
+           </button>
+ 
+-          <nav style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px" }}>
++          <nav className="bb-desktop-nav" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px" }}>
+             <button
+               onClick={() => resetToHomeView(false)}
+               onMouseEnter={() => setHoveredNavKey("Home")}
+@@ -2078,7 +2148,15 @@ export default function App() {
+             </button>
+           </nav>
+ 
+-          <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
++          <div className="bb-m-only bb-m-header-actions">
++            <button type="button" className="bb-m-icon-btn" aria-label="Search" onClick={() => setIsMobileSearchOpen(true)}><MSearchI /></button>
++            <button type="button" className="bb-m-icon-btn bb-m-header-cart" aria-label="Cart" onClick={handleMobileCart}>
++              <MBagI />
++              {cart.reduce((sum, i) => sum + i.qty, 0) > 0 && <span className="bb-m-badge">{cart.reduce((sum, i) => sum + i.qty, 0)}</span>}
++            </button>
++          </div>
++
++          <div className="bb-header-actions" style={{ display: "flex", alignItems: "center", gap: "15px" }}>
+             {showSearchBar && (
+               <input
+                 type="text"
+@@ -2128,7 +2206,7 @@ export default function App() {
+ 
+       {/* Full-Screen Banner */}
+       {isHomeLanding && (
+-        <section style={{ position: "relative", width: "100vw", maxWidth: "100%", height: "100vh", minHeight: "540px", backgroundColor: "#fdf9ef", overflow: "hidden" }}>
++        <section className="bb-hero" style={{ position: "relative", width: "100vw", maxWidth: "100%", height: "100vh", minHeight: "540px", backgroundColor: "#fdf9ef", overflow: "hidden" }}>
+           <img
+             key={currentBanner.src}
+             src={currentBanner.src}
+@@ -2168,7 +2246,7 @@ export default function App() {
+ 
+       {/* POLICY & ABOUT US INFORMATION VIEW */}
+       {currentInfoDoc && (
+-        <section ref={infoPageTopRef} style={{ backgroundColor: "#faf6f3", borderBottom: "1px solid #e7e0d8", padding: "32px 32px 58px", animation: "bbSmoothReveal 0.3s ease both" }}>
++        <section ref={infoPageTopRef} className="bb-section" style={{ backgroundColor: "#faf6f3", borderBottom: "1px solid #e7e0d8", padding: "32px 32px 58px", animation: "bbSmoothReveal 0.3s ease both" }}>
+           <div style={{ maxWidth: "1020px", margin: "0 auto" }}>
+             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", marginBottom: "16px" }}>
+               <button
+@@ -2357,7 +2435,7 @@ export default function App() {
+ 
+       {/* MY ORDERS VIEW */}
+       {isOrdersPageOpen && (
+-        <section ref={ordersPageTopRef} style={{ backgroundColor: "#faf8f4", borderBottom: "1px solid #e7e5e4", padding: "32px 32px 54px", animation: "bbSmoothReveal 0.3s ease both" }}>
++        <section ref={ordersPageTopRef} className="bb-section bb-orders" style={{ backgroundColor: "#faf8f4", borderBottom: "1px solid #e7e5e4", padding: "32px 32px 54px", animation: "bbSmoothReveal 0.3s ease both" }}>
+           <div style={{ maxWidth: "960px", margin: "0 auto" }}>
+             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", marginBottom: "18px" }}>
+               <button
+@@ -2480,8 +2558,19 @@ export default function App() {
+             </span>
+           </div>
+ 
+-          <div style={{ maxWidth: "1360px", margin: "0 auto", padding: "24px 32px 32px", display: "grid", gridTemplateColumns: "minmax(360px, 1.25fr) minmax(320px, 1fr)", gap: "32px", alignItems: "start" }}>
+-            <div style={{ position: "relative" }}>
++          <div className="bb-detail-grid" style={{ maxWidth: "1360px", margin: "0 auto", padding: "24px 32px 32px", display: "grid", gridTemplateColumns: "minmax(360px, 1.25fr) minmax(320px, 1fr)", gap: "32px", alignItems: "start" }}>
++            {isMobile && (
++              <MobileGallery
++                images={activeProductModal.images && activeProductModal.images.length > 0 ? activeProductModal.images : [activeProductModal.image]}
++                alt={activeProductModal.name}
++                badge={activeProductModal.discount}
++                onOpenFull={(src) => {
++                  pushViewHistory("full-view");
++                  setFullscreenPhoto({ src, title: activeProductModal.name });
++                }}
++              />
++            )}
++            <div className="bb-detail-desktop-gallery" style={{ position: "relative" }}>
+               <div
+                 ref={detailImageGalleryRef}
+                 className="bb-circle-scroll"
+@@ -2663,7 +2752,7 @@ export default function App() {
+                         key={clrName}
+                         type="button"
+                         onClick={() => setModalColor(clrName)}
+-                        style={{ padding: "7px 14px", borderRadius: "999px", border: isSelected ? "2px solid #111827" : "1px solid #d1d5db", backgroundColor: "#ffffff", color: "#111827", fontSize: "11.5px", fontWeight: 700, cursor: "pointer" }}
++                        className="bb-color-chip" style={{ padding: "7px 14px", borderRadius: "999px", border: isSelected ? "2px solid #111827" : "1px solid #d1d5db", backgroundColor: "#ffffff", color: "#111827", fontSize: "11.5px", fontWeight: 700, cursor: "pointer" }}
+                       >
+                         {codeLabel}
+                       </button>
+@@ -2689,7 +2778,7 @@ export default function App() {
+                           setModalSize(sz);
+                           setShowSizePrompt(false);
+                         }}
+-                        style={{ minWidth: "46px", padding: "8px 14px", borderRadius: "7px", border: activeSz ? "2px solid #111827" : "1px solid #e5e7eb", backgroundColor: activeSz ? "#111827" : "#f9fafb", color: activeSz ? "#ffffff" : "#111827", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
++                        className="bb-size-btn" style={{ minWidth: "46px", padding: "8px 14px", borderRadius: "7px", border: activeSz ? "2px solid #111827" : "1px solid #e5e7eb", backgroundColor: activeSz ? "#111827" : "#f9fafb", color: activeSz ? "#ffffff" : "#111827", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
+                       >
+                         {sz}
+                       </button>
+@@ -2741,7 +2830,7 @@ export default function App() {
+                   </button>
+ 
+                   {modalSize && (
+-                    <div style={{ display: "inline-flex", alignItems: "center", border: "1px solid #d1d5db", borderRadius: "6px" }}>
++                    <div className="bb-qty" style={{ display: "inline-flex", alignItems: "center", border: "1px solid #d1d5db", borderRadius: "6px" }}>
+                       <button type="button" onClick={() => setModalQty((q) => Math.max(1, q - 1))} style={{ padding: "6px 10px", border: "none", background: "transparent", cursor: "pointer" }}>-</button>
+                       <span style={{ padding: "0 8px", fontSize: "12px", fontWeight: 700 }}>{modalQty}</span>
+                       <button type="button" onClick={() => setModalQty((q) => q + 1)} style={{ padding: "6px 10px", border: "none", background: "transparent", cursor: "pointer" }}>+</button>
+@@ -2807,10 +2896,15 @@ export default function App() {
+ 
+       {/* MAIN CATALOGS / PRODUCTS SECTION */}
+       {!activeProductModal && !isCheckoutOpen && !activeInfoPage && !isOrdersPageOpen && (
+-        <main ref={productsSectionRef} style={{ maxWidth: "1440px", margin: "0 auto", padding: "24px 32px 36px" }}>
+-          <div style={{ display: "grid", gridTemplateColumns: showFilterSidebar ? "295px 1fr" : "1fr", gap: "28px", alignItems: "start" }}>
++        <main ref={productsSectionRef} className="bb-section bb-main" style={{ maxWidth: "1440px", margin: "0 auto", padding: "24px 32px 36px" }}>
++          <div className="bb-main-grid" style={{ display: "grid", gridTemplateColumns: showFilterSidebar ? "295px 1fr" : "1fr", gap: "28px", alignItems: "start" }}>
++            {showFilterSidebar && (
++              <button type="button" className="bb-m-only bb-m-filter-toggle" onClick={() => setIsMobileFiltersOpen((v) => !v)} aria-expanded={isMobileFiltersOpen}>
++                {isMobileFiltersOpen ? "Hide Filters" : "Filters & Sort"}
++              </button>
++            )}
+             {showFilterSidebar && (
+-              <aside style={{ backgroundColor: "#ffffff", border: "1px solid #d6d3d1", borderRadius: "12px", padding: "22px", position: "sticky", top: "78px", boxShadow: "0 4px 16px rgba(15, 23, 42, 0.05)" }}>
++              <aside className={`bb-filter-aside${isMobileFiltersOpen ? " is-open" : ""}`} style={{ backgroundColor: "#ffffff", border: "1px solid #d6d3d1", borderRadius: "12px", padding: "22px", position: "sticky", top: "78px", boxShadow: "0 4px 16px rgba(15, 23, 42, 0.05)" }}>
+                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "14px", marginBottom: "16px", borderBottom: "1.5px solid #e7e5e4" }}>
+                   <span style={{ fontSize: "15px", fontWeight: 800, letterSpacing: "0.6px", color: DARK_BLUE_PRIMARY }}>FILTERS</span>
+                   <button
+@@ -3180,6 +3274,7 @@ export default function App() {
+         <section
+           ref={checkoutSectionRef}
+           id="checkout"
++          className="bb-section bb-checkout"
+           style={{
+             backgroundColor: "#f7f6f2",
+             borderBottom: "1px solid #e7e0cf",
+@@ -3305,6 +3400,7 @@ export default function App() {
+               )}
+ 
+               <form
++                className="bb-checkout-form"
+                 onSubmit={handleProceedToPayment}
+                 style={{
+                   display: "grid",
+@@ -3864,6 +3960,7 @@ export default function App() {
+       {/* BUY NOW CONFIRMATION MODAL */}
+       {confirmBuyItem && (
+         <div
++          className="bb-modal-overlay"
+           style={{
+             position: "fixed",
+             inset: 0,
+@@ -3983,6 +4080,7 @@ export default function App() {
+       {/* BHAVANI BOUTIQUE SCANNER GATEWAY MODAL */}
+       {isGatewayModalOpen && (
+         <div
++          className="bb-modal-overlay bb-gateway-overlay"
+           style={{
+             position: "fixed",
+             inset: 0,
+@@ -4379,8 +4477,8 @@ export default function App() {
+ 
+       {/* Login Modal */}
+       {isLoginOpen && (
+-        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
+-          <div style={{ backgroundColor: "#ffffff", padding: "24px", borderRadius: "10px", width: "100%", maxWidth: "360px", boxShadow: "0 12px 30px rgba(0,0,0,0.2)" }}>
++        <div className="bb-modal-overlay" style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
++          <div className="bb-modal-card" style={{ backgroundColor: "#ffffff", padding: "24px", borderRadius: "10px", width: "100%", maxWidth: "360px", boxShadow: "0 12px 30px rgba(0,0,0,0.2)" }}>
+             <h3 style={{ marginTop: 0, fontFamily: UNIFIED_FONT }}>Customer Login</h3>
+             <p style={{ fontSize: "12.5px", color: "#57534e", marginTop: "-6px", marginBottom: "12px" }}>
+               {redirectToOrdersAfterLogin ? "Sign in to view your My Orders history." : "Sign in to save your preferences and orders."}
+@@ -4416,8 +4514,8 @@ export default function App() {
+ 
+       {/* Wishlist Modal */}
+       {isWishlistOpen && (
+-        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
+-          <div style={{ backgroundColor: "#ffffff", padding: "24px", borderRadius: "10px", width: "100%", maxWidth: "440px", maxHeight: "80vh", overflowY: "auto" }}>
++        <div className="bb-modal-overlay" style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
++          <div className="bb-modal-card" style={{ backgroundColor: "#ffffff", padding: "24px", borderRadius: "10px", width: "100%", maxWidth: "440px", maxHeight: "80vh", overflowY: "auto" }}>
+             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+               <h3 style={{ margin: 0, fontFamily: UNIFIED_FONT }}>Saved Wishlist ({wishlistedSarees.length})</h3>
+               <button onClick={() => setIsWishlistOpen(false)} style={{ background: "none", border: "none", fontSize: "18px", cursor: "pointer" }}>✕</button>
+@@ -4450,8 +4548,66 @@ export default function App() {
+         </div>
+       )}
+ 
++      {/* MOBILE-ONLY UI (hidden on >= 768px via CSS) */}
++      {isMobile && (
++        <>
++          <MobileMenuDrawer
++            open={isMobileMenuOpen}
++            groups={CATEGORY_GROUPS}
++            loggedInUser={loggedInUser}
++            onClose={() => setIsMobileMenuOpen(false)}
++            onHome={() => { resetToHomeView(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
++            onNewArrivals={handleMobileNewArrivals}
++            onSelectGroup={(g) => { selectGroup(g); setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 40); }}
++            onSelectSub={(g, sub) => { selectSubCategory(g, sub); setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 40); }}
++            onOrders={handleOpenOrdersFlow}
++            onInfoPage={openInfoPage}
++            onContact={scrollToContact}
++            onLogin={handleMobileAccount}
++          />
++          <MobileSearchSheet
++            open={isMobileSearchOpen}
++            value={searchQuery}
++            onChange={setSearchQuery}
++            onClose={() => setIsMobileSearchOpen(false)}
++            onSubmit={handleMobileSearchSubmit}
++          />
++          {activeProductModal && !isGatewayModalOpen && !confirmBuyItem && (
++            <MobileStickyBuyBar
++              product={activeProductModal}
++              size={modalSize}
++              qty={modalQty}
++              onQtyChange={setModalQty}
++              isWishlisted={wishlist.includes(activeProductModal.id)}
++              onToggleWishlist={() => toggleWishlist(activeProductModal.id)}
++              onBuyNow={handleBuyNowClick}
++            />
++          )}
++          {mobileToast && <div className="bb-m-toast" role="status">{mobileToast}</div>}
++          <MobileBottomNav
++            active={
++              isMobileSearchOpen ? "search"
++              : isMobileMenuOpen ? "categories"
++              : isWishlistOpen ? "wishlist"
++              : isCheckoutOpen ? "cart"
++              : isLoginOpen || isOrdersPageOpen ? "account"
++              : "home"
++            }
++            wishlistCount={wishlist.length}
++            cartCount={cart.reduce((sum, i) => sum + i.qty, 0)}
++            loggedIn={Boolean(loggedInUser)}
++            onHome={() => { resetToHomeView(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
++            onSearch={() => setIsMobileSearchOpen(true)}
++            onCategories={() => setIsMobileMenuOpen(true)}
++            onWishlist={() => setIsWishlistOpen(true)}
++            onCart={handleMobileCart}
++            onAccount={handleMobileAccount}
++          />
++        </>
++      )}
++
+       {/* Trust Strip (Light) - Colored Logos Only */}
+-      <section style={{ backgroundColor: "#f7f5f0", borderTop: "1px solid #e7e5e4", padding: "22px 32px" }}>
++      <section className="bb-section" style={{ backgroundColor: "#f7f5f0", borderTop: "1px solid #e7e5e4", padding: "22px 32px" }}>
+         <div style={{ maxWidth: "1440px", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "14px" }}>
+           {TRUST_CARDS.map((card) => (
+             <div key={card.title} style={{ backgroundColor: "#ffffff", border: "1px solid #e7e5e4", borderRadius: "10px", padding: "14px 16px", display: "flex", alignItems: "center", gap: "12px", boxShadow: "0 2px 8px rgba(0,0,0,0.03)" }}>
+@@ -4468,7 +4624,7 @@ export default function App() {
+       </section>
+ 
+       {/* Footer (Dark Blue with 4 Columns) */}
+-      <footer ref={contactSectionRef} style={{ backgroundColor: DARK_BLUE_PRIMARY, color: "#f8fafc", padding: "40px 32px 24px", borderTop: `1px solid ${DARK_BLUE_BORDER}` }}>
++      <footer ref={contactSectionRef} className="bb-footer" style={{ backgroundColor: DARK_BLUE_PRIMARY, color: "#f8fafc", padding: "40px 32px 24px", borderTop: `1px solid ${DARK_BLUE_BORDER}` }}>
+         <div style={{ maxWidth: "1440px", margin: "0 auto" }}>
+           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "28px", paddingBottom: "28px", borderBottom: `1px solid ${DARK_BLUE_BORDER}` }}>
+             <div>
+diff --git a/src/components/mobile/MobileBottomNav.jsx b/src/components/mobile/MobileBottomNav.jsx
+new file mode 100644
+index 0000000..b6dcac6
+--- /dev/null
++++ b/src/components/mobile/MobileBottomNav.jsx
+@@ -0,0 +1,27 @@
++import React from "react";
++import { HomeI, SearchI, GridI, HeartI, BagI, UserI } from "./MobileIcons.jsx";
++
++// App-style bottom navigation shown only on phones (CSS hides it >= 768px).
++export default function MobileBottomNav({ active, wishlistCount, cartCount, loggedIn, onHome, onSearch, onCategories, onWishlist, onCart, onAccount }) {
++  const items = [
++    { key: "home", label: "Home", icon: <HomeI />, onClick: onHome },
++    { key: "search", label: "Search", icon: <SearchI />, onClick: onSearch },
++    { key: "categories", label: "Categories", icon: <GridI />, onClick: onCategories },
++    { key: "wishlist", label: "Wishlist", icon: <HeartI filled={wishlistCount > 0} />, onClick: onWishlist, badge: wishlistCount },
++    { key: "cart", label: "Cart", icon: <BagI />, onClick: onCart, badge: cartCount },
++    { key: "account", label: loggedIn ? "Account" : "Login", icon: <UserI />, onClick: onAccount },
++  ];
++  return (
++    <nav className="bb-m-bottomnav" aria-label="Primary">
++      {items.map((it) => (
++        <button key={it.key} type="button" className={`bb-m-tab${active === it.key ? " is-active" : ""}`} onClick={it.onClick} aria-label={it.label}>
++          <span className="bb-m-tab-icon">
++            {it.icon}
++            {it.badge > 0 && <span className="bb-m-badge">{it.badge > 99 ? "99+" : it.badge}</span>}
++          </span>
++          <span className="bb-m-tab-label">{it.label}</span>
++        </button>
++      ))}
++    </nav>
++  );
++}
+diff --git a/src/components/mobile/MobileGallery.jsx b/src/components/mobile/MobileGallery.jsx
+new file mode 100644
+index 0000000..df77a5d
+--- /dev/null
++++ b/src/components/mobile/MobileGallery.jsx
+@@ -0,0 +1,32 @@
++import React, { useRef, useState } from "react";
++
++// Swipe-friendly gallery (CSS scroll-snap). Shows every entry of product.images when present, otherwise the single product image.
++export default function MobileGallery({ images, alt, badge, onOpenFull }) {
++  const trackRef = useRef(null);
++  const [index, setIndex] = useState(0);
++
++  const handleScroll = () => {
++    const el = trackRef.current;
++    if (!el || !el.clientWidth) return;
++    setIndex(Math.round(el.scrollLeft / el.clientWidth));
++  };
++
++  return (
++    <div className="bb-m-gallery">
++      <div ref={trackRef} className="bb-m-gallery-track" onScroll={handleScroll}>
++        {images.map((src, i) => (
++          <button key={`${src}-${i}`} type="button" className="bb-m-gallery-slide" onClick={() => onOpenFull(src)} aria-label={`View photo ${i + 1} full screen`}>
++            <img src={src} alt={`${alt} ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} draggable="false" />
++          </button>
++        ))}
++      </div>
++      {badge && <span className="bb-m-gallery-badge">{badge}</span>}
++      {images.length > 1 && (
++        <div className="bb-m-gallery-dots" aria-hidden="true">
++          {images.map((_, i) => (<span key={i} className={i === index ? "is-active" : ""} />))}
++        </div>
++      )}
++      <span className="bb-m-gallery-hint">Tap to view full screen</span>
++    </div>
++  );
++}
+diff --git a/src/components/mobile/MobileIcons.jsx b/src/components/mobile/MobileIcons.jsx
+new file mode 100644
+index 0000000..fbdb16e
+--- /dev/null
++++ b/src/components/mobile/MobileIcons.jsx
+@@ -0,0 +1,13 @@
++import React from "react";
++
++const base = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
++
++export const HomeI = () => (<svg {...base}><path d="M3 11l9-8 9 8" /><path d="M5 10v10h5v-6h4v6h5V10" /></svg>);
++export const SearchI = () => (<svg {...base}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>);
++export const GridI = () => (<svg {...base}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>);
++export const HeartI = ({ filled }) => (<svg {...base} fill={filled ? "currentColor" : "none"}><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.8l8.8-8.8a5.2 5.2 0 0 0 0-7.4z" /></svg>);
++export const BagI = () => (<svg {...base}><path d="M6 7h12l1 13H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>);
++export const UserI = () => (<svg {...base}><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></svg>);
++export const MenuI = () => (<svg {...base}><path d="M4 7h16M4 12h16M4 17h16" /></svg>);
++export const CloseI = () => (<svg {...base}><path d="M6 6l12 12M18 6L6 18" /></svg>);
++export const ChevronI = ({ open }) => (<svg {...base} width="18" height="18" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}><path d="M6 9l6 6 6-6" /></svg>);
+diff --git a/src/components/mobile/MobileMenuDrawer.jsx b/src/components/mobile/MobileMenuDrawer.jsx
+new file mode 100644
+index 0000000..a6062a2
+--- /dev/null
++++ b/src/components/mobile/MobileMenuDrawer.jsx
+@@ -0,0 +1,69 @@
++import React, { useEffect, useState } from "react";
++import { CloseI, ChevronI } from "./MobileIcons.jsx";
++
++// Slide-in menu with all categories, orders and help pages. Uses the same handlers as the desktop nav.
++export default function MobileMenuDrawer({ open, groups, loggedInUser, onClose, onHome, onNewArrivals, onSelectGroup, onSelectSub, onOrders, onInfoPage, onContact, onLogin }) {
++  const [expanded, setExpanded] = useState("");
++
++  useEffect(() => {
++    if (!open) return undefined;
++    const prev = document.body.style.overflow;
++    document.body.style.overflow = "hidden";
++    return () => { document.body.style.overflow = prev; };
++  }, [open]);
++
++  if (!open) return null;
++  const go = (fn) => () => { onClose(); fn(); };
++
++  return (
++    <div className="bb-m-drawer-root" role="dialog" aria-modal="true" aria-label="Menu">
++      <div className="bb-m-drawer-backdrop" onClick={onClose} />
++      <aside className="bb-m-drawer">
++        <div className="bb-m-drawer-head">
++          <div>
++            <div className="bb-m-drawer-title">Bhavani Boutique</div>
++            <div className="bb-m-drawer-sub">SAREES AND DRESSES</div>
++          </div>
++          <button type="button" className="bb-m-icon-btn" onClick={onClose} aria-label="Close menu"><CloseI /></button>
++        </div>
++
++        <div className="bb-m-drawer-body">
++          <button type="button" className="bb-m-row" onClick={go(onHome)}>Home</button>
++          <button type="button" className="bb-m-row" onClick={go(onNewArrivals)}>New Arrivals</button>
++
++          {groups.map((grp) => {
++            const isOpen = expanded === grp.group;
++            return (
++              <div key={grp.group} className="bb-m-group">
++                <button type="button" className="bb-m-row" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? "" : grp.group)}>
++                  <span>{grp.group}</span><ChevronI open={isOpen} />
++                </button>
++                {isOpen && (
++                  <div className="bb-m-sub">
++                    <button type="button" className="bb-m-subrow bb-m-subrow-all" onClick={go(() => onSelectGroup(grp.group))}>All {grp.group}</button>
++                    {grp.items.map((sub) => (
++                      <button key={sub} type="button" className="bb-m-subrow" onClick={go(() => onSelectSub(grp.group, sub))}>{sub}</button>
++                    ))}
++                  </div>
++                )}
++              </div>
++            );
++          })}
++
++          <div className="bb-m-divider" />
++          <button type="button" className="bb-m-row" onClick={go(onOrders)}>My Orders</button>
++          <button type="button" className="bb-m-row" onClick={go(() => onInfoPage("about"))}>About Us</button>
++          <button type="button" className="bb-m-row" onClick={go(onContact)}>Contact Us</button>
++          <button type="button" className="bb-m-row" onClick={go(() => onInfoPage("shipping"))}>Shipping Policy</button>
++          <button type="button" className="bb-m-row" onClick={go(() => onInfoPage("refund"))}>Refund Policy</button>
++          <button type="button" className="bb-m-row" onClick={go(() => onInfoPage("privacy"))}>Privacy Policy</button>
++          <button type="button" className="bb-m-row" onClick={go(() => onInfoPage("terms"))}>Terms of Service</button>
++        </div>
++
++        <div className="bb-m-drawer-foot">
++          <button type="button" className="bb-m-cta" onClick={go(onLogin)}>{loggedInUser ? `Signed in: ${loggedInUser}` : "Login / Sign up"}</button>
++        </div>
++      </aside>
++    </div>
++  );
++}
+diff --git a/src/components/mobile/MobileSearchSheet.jsx b/src/components/mobile/MobileSearchSheet.jsx
+new file mode 100644
+index 0000000..43b47b7
+--- /dev/null
++++ b/src/components/mobile/MobileSearchSheet.jsx
+@@ -0,0 +1,31 @@
++import React, { useEffect, useRef } from "react";
++import { CloseI, SearchI } from "./MobileIcons.jsx";
++
++// Full-width search sheet that drops down from the top on phones.
++export default function MobileSearchSheet({ open, value, onChange, onClose, onSubmit }) {
++  const inputRef = useRef(null);
++  useEffect(() => {
++    if (open && inputRef.current) inputRef.current.focus();
++  }, [open]);
++  if (!open) return null;
++  return (
++    <div className="bb-m-search-root">
++      <div className="bb-m-drawer-backdrop" onClick={onClose} />
++      <div className="bb-m-search-sheet">
++        <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="bb-m-search-form">
++          <span className="bb-m-search-ico"><SearchI /></span>
++          <input
++            ref={inputRef}
++            type="search"
++            inputMode="search"
++            enterKeyHint="search"
++            placeholder="Search sarees or dresses..."
++            value={value}
++            onChange={(e) => onChange(e.target.value)}
++          />
++          <button type="button" className="bb-m-icon-btn" onClick={onClose} aria-label="Close search"><CloseI /></button>
++        </form>
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/mobile/MobileStickyBuyBar.jsx b/src/components/mobile/MobileStickyBuyBar.jsx
+new file mode 100644
+index 0000000..000ed95
+--- /dev/null
++++ b/src/components/mobile/MobileStickyBuyBar.jsx
+@@ -0,0 +1,27 @@
++import React from "react";
++import { HeartI } from "./MobileIcons.jsx";
++
++// Sticky purchase bar for the product details page (phones only). It calls the same handlers as the desktop buttons.
++export default function MobileStickyBuyBar({ product, size, qty, onQtyChange, isWishlisted, onToggleWishlist, onBuyNow }) {
++  if (!product) return null;
++  const label = product.soldOut ? "Out of Stock" : !size ? "Select Size" : "Buy Now";
++  return (
++    <div className="bb-m-stickybar">
++      <div className="bb-m-sticky-price">
++        <strong>₹{product.price.toLocaleString("en-IN")}</strong>
++        <s>₹{product.mrp.toLocaleString("en-IN")}</s>
++      </div>
++      <button type="button" className="bb-m-sticky-heart" onClick={onToggleWishlist} aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}>
++        <HeartI filled={isWishlisted} />
++      </button>
++      {size && !product.soldOut && (
++        <div className="bb-m-qty" role="group" aria-label="Quantity">
++          <button type="button" onClick={() => onQtyChange(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button>
++          <span>{qty}</span>
++          <button type="button" onClick={() => onQtyChange(qty + 1)} aria-label="Increase quantity">+</button>
++        </div>
++      )}
++      <button type="button" className="bb-m-sticky-buy" disabled={product.soldOut} onClick={onBuyNow}>{label}</button>
++    </div>
++  );
++}
+diff --git a/src/hooks/useIsMobile.js b/src/hooks/useIsMobile.js
+new file mode 100644
+index 0000000..688f4f4
+--- /dev/null
++++ b/src/hooks/useIsMobile.js
+@@ -0,0 +1,22 @@
++import { useEffect, useState } from "react";
++
++// True when the viewport is phone-sized (<= 767px). Desktop/tablet layouts are untouched.
++export default function useIsMobile(query = "(max-width: 767px)") {
++  const get = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(query).matches : false);
++  const [isMobile, setIsMobile] = useState(get);
++
++  useEffect(() => {
++    if (typeof window === "undefined" || !window.matchMedia) return undefined;
++    const mq = window.matchMedia(query);
++    const onChange = (e) => setIsMobile(e.matches);
++    setIsMobile(mq.matches);
++    if (mq.addEventListener) mq.addEventListener("change", onChange);
++    else mq.addListener(onChange);
++    return () => {
++      if (mq.removeEventListener) mq.removeEventListener("change", onChange);
++      else mq.removeListener(onChange);
++    };
++  }, [query]);
++
++  return isMobile;
++}
+diff --git a/src/main.jsx b/src/main.jsx
+index edc6cdb..09f66a7 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -1,6 +1,7 @@
+ import React from "react";
+ import ReactDOM from "react-dom/client";
+ import App from "./App.jsx";
++import "./mobile.css";
+ 
+ ReactDOM.createRoot(document.getElementById("root")).render(
+   <React.StrictMode>
+diff --git a/src/mobile.css b/src/mobile.css
+new file mode 100644
+index 0000000..4ea055c
+--- /dev/null
++++ b/src/mobile.css
+@@ -0,0 +1,235 @@
++/* ==========================================================================
++   Bhavani Boutique - mobile & tablet layer
++   Everything below is scoped to media queries, so the desktop design (>= 1024px)
++   is not affected. Inline styles in App.jsx are overridden with !important only
++   inside these queries.
++   Brand colours: navy #070d1a / #0b1324, gold #f6c85f, maroon #4c0a18 / #6d123f.
++   ========================================================================== */
++
++/* The original marquee rows are 80px wider than their container, which created a stray horizontal
++   scrollbar on every screen size. `clip` hides it without breaking position: sticky on the header. */
++html, body { overflow-x: clip; }
++@supports not (overflow: clip) { html, body { overflow-x: hidden; } }
++
++/* Mobile-only helpers are hidden by default (desktop + tablet) */
++.bb-m-only { display: none !important; }
++.bb-m-bottomnav, .bb-m-stickybar, .bb-m-toast { display: none; }
++
++/* ---------- Phones: <= 767px ---------- */
++@media (max-width: 767px) {
++  html, body { max-width: 100%; -webkit-text-size-adjust: 100%; }
++  body { margin: 0; -webkit-tap-highlight-color: transparent; padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
++  img { max-width: 100%; }
++  button, a { touch-action: manipulation; }
++  /* 16px inputs stop iOS Safari from zooming on focus */
++  input, select, textarea { font-size: 16px !important; max-width: 100%; }
++  .bb-m-only { display: flex !important; }
++
++  /* ----- announcement bar ----- */
++  .bb-topbar { padding: 6px 8px !important; font-size: 11px !important; letter-spacing: 0.1px !important; }
++
++  /* ----- header ----- */
++  .bb-header { padding: 8px 10px !important; }
++  .bb-header-inner { flex-wrap: nowrap !important; gap: 6px !important; justify-content: flex-start !important; }
++  .bb-desktop-nav, .bb-header-actions { display: none !important; }
++  .bb-brand { flex: 1 1 auto; min-width: 0; gap: 9px !important; transform: none !important; }
++  .bb-brand > span { width: 34px !important; height: 34px !important; min-width: 34px !important; font-size: 12px !important; }
++  .bb-brand div div:first-child { font-size: 16px !important; white-space: nowrap; }
++  .bb-brand div div:last-child { font-size: 8.5px !important; letter-spacing: 1.4px !important; }
++  .bb-m-header-actions { align-items: center; gap: 2px; }
++  .bb-m-icon-btn {
++    width: 44px; height: 44px; border: none; background: transparent; color: #f8fafc;
++    display: inline-flex; align-items: center; justify-content: center; position: relative; cursor: pointer; border-radius: 12px; padding: 0;
++  }
++  .bb-m-icon-btn:active { background: rgba(255,255,255,0.08); }
++  .bb-m-badge {
++    position: absolute; top: 4px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box;
++    border-radius: 999px; background: #f6c85f; color: #0b1324; font-size: 10px; font-weight: 800; line-height: 17px; text-align: center;
++  }
++
++  /* ----- hero banner (wide artwork: show it whole instead of a 100vh crop) ----- */
++  .bb-hero { height: auto !important; min-height: 0 !important; aspect-ratio: 2 / 1; width: 100% !important; }
++  .bb-hero img { object-fit: contain !important; object-position: center !important; }
++  .bb-hero > button[aria-label$="Banner"] { display: none !important; }
++  .bb-hero > div { bottom: 8px !important; }
++
++  /* ----- sections ----- */
++  .bb-section { padding-left: 14px !important; padding-right: 14px !important; }
++  .bb-main { padding-top: 16px !important; padding-bottom: 24px !important; }
++  .bb-main-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; }
++  .bb-main h2 { font-size: 22px !important; }
++
++  /* section headings rendered by renderDualHeading */
++  .bb-main [style*="font-size: 27px"], .bb-main [style*="font-size: 28px"], .bb-main [style*="font-size: 30px"] { font-size: 22px !important; }
++
++  /* Collections (round category images) */
++  .bb-main section[style*="border-radius: 18px"] { padding: 20px 6px !important; border-radius: 14px !important; margin-bottom: 28px !important; }
++  [aria-label^="Scroll Circles"], [aria-label^="Scroll Images"] { display: none !important; }
++  .bb-circle-scroll { padding-left: 10px !important; padding-right: 10px !important; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
++  button[style*="146px"] { flex: 0 0 96px !important; min-width: 96px !important; scroll-snap-align: start; }
++  button[style*="146px"] > div { width: 80px !important; height: 80px !important; }
++  button[style*="146px"] > span, button[style*="146px"] > div + * { font-size: 11px !important; }
++
++  /* ----- product grid: 2 cards per row ----- */
++  .bb-row { padding: 0 !important; }
++  .bb-row > .bb-circle-scroll { padding: 0 !important; overflow: visible !important; }
++  .bb-row-track {
++    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
++    gap: 10px !important; width: 100% !important; animation: none !important;
++  }
++  .bb-card { flex: none !important; width: auto !important; min-width: 0 !important; transform: none !important; border-radius: 12px !important; }
++  .bb-card-img { height: auto !important; aspect-ratio: 3 / 4; transform: none !important; }
++  .bb-card-heart { width: 38px !important; height: 38px !important; top: 6px !important; right: 6px !important; }
++  .bb-card-heart svg { width: 20px; height: 20px; }
++  /* "Select Options" is hover-only on desktop; on touch it is always a tappable button under the image */
++  .bb-card-actions { position: static !important; opacity: 1 !important; pointer-events: auto !important; padding: 8px 8px 0; background: #fff; }
++  .bb-card-actions button { min-height: 40px; font-size: 12.5px !important; border-radius: 8px !important; }
++  .bb-card h3, .bb-card-title { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px !important; line-height: 1.3 !important; min-height: 34px; }
++  .bb-card strong { font-size: 14.5px !important; }
++
++  /* ----- filters: collapsible panel ----- */
++  .bb-m-filter-toggle {
++    width: 100%; min-height: 46px; align-items: center; justify-content: center; border-radius: 12px; border: 1.5px solid #0b1324;
++    background: #fff; color: #0b1324; font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer;
++  }
++  .bb-filter-aside { display: none !important; position: static !important; padding: 16px !important; }
++  .bb-filter-aside.is-open { display: block !important; }
++
++  /* ----- product details ----- */
++  .bb-detail-grid { grid-template-columns: minmax(0, 1fr) !important; padding: 12px 14px 120px !important; gap: 16px !important; }
++  .bb-detail-desktop-gallery { display: none !important; }
++  .bb-detail-grid h1 { font-size: 20px !important; line-height: 1.3 !important; }
++  .bb-detail-grid [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
++  .bb-size-btn { min-width: 52px !important; min-height: 48px !important; font-size: 14px !important; }
++  .bb-color-chip { min-height: 44px !important; padding: 8px 16px !important; font-size: 12.5px !important; }
++  .bb-qty { display: none !important; } /* quantity lives in the sticky bar on phones */
++  .bb-qty button { min-width: 44px; min-height: 44px; font-size: 18px; }
++  .bb-qty span { padding: 0 12px !important; font-size: 15px !important; }
++
++  /* swipe gallery */
++  .bb-m-gallery { position: relative; margin: 0 -14px; background: #faf8f4; }
++  .bb-m-gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
++  .bb-m-gallery-track::-webkit-scrollbar { display: none; }
++  .bb-m-gallery-slide { flex: 0 0 100%; scroll-snap-align: center; border: 0; padding: 0; background: transparent; display: block; cursor: zoom-in; }
++  .bb-m-gallery-slide img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 18%; display: block; }
++  .bb-m-gallery-badge { position: absolute; top: 12px; left: 12px; background: #6d123f; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
++  .bb-m-gallery-dots { position: absolute; bottom: 34px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
++  .bb-m-gallery-dots span { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.7); box-shadow: 0 0 0 1px rgba(0,0,0,0.2); }
++  .bb-m-gallery-dots span.is-active { width: 20px; background: #f6c85f; }
++  .bb-m-gallery-hint { position: absolute; bottom: 10px; right: 12px; font-size: 10.5px; font-weight: 600; color: #fff; background: rgba(15,23,42,0.7); padding: 3px 9px; border-radius: 999px; }
++
++  /* sticky buy bar (sits above the bottom nav) */
++  .bb-m-stickybar {
++    display: flex; align-items: center; gap: 8px; position: fixed; left: 0; right: 0; z-index: 88;
++    bottom: calc(58px + env(safe-area-inset-bottom, 0px)); padding: 8px 12px; background: #fff;
++    border-top: 1px solid #e7e5e4; box-shadow: 0 -6px 18px rgba(15,23,42,0.1);
++  }
++  .bb-m-sticky-price { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
++  .bb-m-sticky-price strong { font-size: 16px; color: #111827; }
++  .bb-m-sticky-price s { font-size: 11px; color: #a8a29e; }
++  .bb-m-sticky-heart { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; border: 1.5px solid #d6d3d1; background: #fff; color: #6d123f; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
++  .bb-m-qty { display: inline-flex; align-items: center; border: 1.5px solid #d6d3d1; border-radius: 12px; height: 46px; }
++  .bb-m-qty button { width: 38px; height: 44px; border: 0; background: transparent; font-size: 20px; cursor: pointer; color: #111827; }
++  .bb-m-qty span { min-width: 20px; text-align: center; font-weight: 700; font-size: 15px; }
++  .bb-m-sticky-buy { flex: 1 1 auto; min-width: 0; height: 46px; border: 0; border-radius: 12px; background: #6d123f; color: #fff; font-weight: 800; font-size: 15px; font-family: inherit; cursor: pointer; }
++  .bb-m-sticky-buy:disabled { background: #d1d5db; }
++
++  /* ----- cart & checkout ----- */
++  .bb-checkout { padding-top: 18px !important; padding-bottom: 28px !important; }
++  .bb-checkout-form, [style*="minmax(420px"] { grid-template-columns: minmax(0, 1fr) !important; gap: 18px !important; }
++  .bb-checkout [style*="minmax(190px"], .bb-checkout [style*="minmax(180px"] { grid-template-columns: minmax(0, 1fr) !important; }
++  .bb-checkout [style*="padding: 24px 26px"] { padding: 16px 14px !important; }
++  .bb-checkout input, .bb-checkout select, .bb-checkout textarea { min-height: 48px; padding: 12px 14px !important; border-radius: 10px !important; }
++  .bb-checkout textarea { min-height: 88px; }
++  .bb-checkout button[type="submit"] { min-height: 54px; font-size: 16px !important; border-radius: 12px !important; position: sticky; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 20; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
++  .bb-checkout h1, .bb-checkout h2 { font-size: 20px !important; }
++  .bb-checkout-form > *, .bb-checkout-form > * > *, .bb-checkout form * { min-width: 0; max-width: 100%; }
++  .bb-checkout input { box-sizing: border-box; width: 100%; }
++
++  /* ----- orders, info pages ----- */
++  .bb-orders [style*="minmax("], .bb-section [style*="minmax(170px"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
++  .bb-section h1 { font-size: 24px !important; line-height: 1.25 !important; }
++  .bb-section table { display: block; overflow-x: auto; }
++  .bb-section p, .bb-section li { overflow-wrap: anywhere; }
++
++  /* ----- modals become bottom sheets ----- */
++  .bb-modal-overlay { align-items: flex-end !important; padding: 0 !important; }
++  .bb-modal-overlay > div { width: 100% !important; max-width: 100% !important; max-height: 92vh; max-height: 92dvh; overflow-y: auto; border-radius: 18px 18px 0 0 !important; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important; -webkit-overflow-scrolling: touch; }
++  .bb-modal-overlay button { min-height: 44px; }
++  .bb-gateway-overlay > div { overflow-y: auto !important; }
++  .bb-gateway-overlay [style*="minmax(290px"] { grid-template-columns: minmax(0, 1fr) !important; }
++  .bb-gateway-overlay [style*="minmax(140px"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
++  .bb-gateway-overlay img[style*="180px"] { max-width: 70vw; height: auto !important; }
++  .bb-gateway-overlay [style*="repeat(4, 1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
++
++  /* fullscreen photo lightbox */
++  [style*="rgba(10, 10, 10, 0.95)"] { padding: 8px !important; }
++
++  /* ----- trust strip + footer ----- */
++  .bb-footer { padding: 28px 16px 24px !important; }
++  .bb-footer [style*="minmax(220px"] { grid-template-columns: 1fr 1fr !important; gap: 20px !important; }
++  [style*="minmax(210px"] { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
++  [style*="minmax(210px"] > div { padding: 10px !important; flex-direction: column; text-align: center; }
++
++  /* ----- bottom navigation ----- */
++  .bb-m-bottomnav {
++    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 85;
++    background: #070d1a; border-top: 1px solid #243658; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
++    box-shadow: 0 -6px 20px rgba(0,0,0,0.25);
++  }
++  .bb-m-tab { flex: 1 1 0; min-width: 0; border: 0; background: transparent; color: #94a3b8; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; min-height: 52px; font-family: inherit; cursor: pointer; }
++  .bb-m-tab.is-active { color: #f6c85f; }
++  .bb-m-tab-icon { position: relative; display: inline-flex; }
++  .bb-m-tab-icon .bb-m-badge { top: -6px; right: -10px; }
++  .bb-m-tab-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.2px; }
++
++  .bb-m-toast { display: block; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); background: rgba(15,23,42,0.95); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 120; }
++
++  /* ----- menu drawer + search sheet ----- */
++  .bb-m-drawer-root, .bb-m-search-root { position: fixed; inset: 0; z-index: 130; }
++  .bb-m-drawer-backdrop { position: absolute; inset: 0; background: rgba(2,6,23,0.55); }
++  .bb-m-drawer { position: absolute; top: 0; bottom: 0; left: 0; width: min(86vw, 340px); background: #0b1324; color: #f8fafc; display: flex; flex-direction: column; box-shadow: 8px 0 30px rgba(0,0,0,0.4); animation: bbDrawerIn 0.22s ease both; padding-top: env(safe-area-inset-top, 0px); }
++  @keyframes bbDrawerIn { from { transform: translateX(-100%); } to { transform: none; } }
++  .bb-m-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 8px 14px 18px; border-bottom: 1px solid #243658; }
++  .bb-m-drawer-title { font-weight: 700; font-size: 18px; }
++  .bb-m-drawer-sub { color: #f6c85f; font-size: 9.5px; font-weight: 700; letter-spacing: 2px; margin-top: 2px; }
++  .bb-m-drawer-body { flex: 1; overflow-y: auto; padding: 6px 0; -webkit-overflow-scrolling: touch; }
++  .bb-m-row { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 18px; background: transparent; border: 0; color: #f8fafc; font-size: 15px; font-weight: 600; font-family: inherit; text-align: left; cursor: pointer; }
++  .bb-m-row:active, .bb-m-subrow:active { background: #13203a; }
++  .bb-m-sub { background: #070d1a; padding: 4px 0; }
++  .bb-m-subrow { width: 100%; min-height: 46px; padding: 0 18px 0 34px; border: 0; background: transparent; color: #cbd5e1; font-size: 14px; text-align: left; font-family: inherit; cursor: pointer; }
++  .bb-m-subrow-all { color: #f6c85f; font-weight: 700; }
++  .bb-m-divider { height: 1px; background: #243658; margin: 8px 18px; }
++  .bb-m-drawer-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #243658; }
++  .bb-m-cta { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #f6c85f; color: #0b1324; font-weight: 800; font-size: 14.5px; font-family: inherit; cursor: pointer; }
++
++  .bb-m-search-sheet { position: absolute; top: 0; left: 0; right: 0; background: #0b1324; padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 12px; animation: bbSheetDown 0.2s ease both; }
++  @keyframes bbSheetDown { from { transform: translateY(-100%); } to { transform: none; } }
++  .bb-m-search-form { display: flex; align-items: center; gap: 4px; background: #13203a; border: 1px solid #243658; border-radius: 999px; padding: 0 4px 0 14px; }
++  .bb-m-search-ico { color: #94a3b8; display: inline-flex; }
++  .bb-m-search-form input { flex: 1; min-width: 0; height: 48px; background: transparent; border: 0; outline: 0; color: #fff; }
++}
++
++/* ---------- Very small phones (320px) ---------- */
++@media (max-width: 359px) {
++  .bb-brand div div:first-child { font-size: 14.5px !important; }
++  .bb-brand div div:last-child { display: none; }
++  .bb-row-track { gap: 8px !important; }
++  .bb-card h3, .bb-card-title { font-size: 12.5px !important; }
++  .bb-m-tab-label { font-size: 9.5px; }
++  .bb-m-sticky-price strong { font-size: 14.5px; }
++  .bb-m-sticky-buy { font-size: 14px; }
++  .bb-footer [style*="minmax(220px"], [style*="minmax(210px"] { grid-template-columns: minmax(0, 1fr) !important; }
++}
++
++/* ---------- Tablets: 768px - 1023px ---------- */
++@media (min-width: 768px) and (max-width: 1023px) {
++  .bb-header { padding: 10px 18px !important; }
++  .bb-header-inner { gap: 12px !important; }
++  .bb-section, .bb-main { padding-left: 20px !important; padding-right: 20px !important; }
++  .bb-detail-grid { grid-template-columns: 1fr 1fr !important; gap: 20px !important; padding-left: 20px !important; padding-right: 20px !important; }
++  .bb-checkout-form { grid-template-columns: minmax(0, 1fr) !important; }
++  .bb-main-grid { grid-template-columns: 240px 1fr !important; gap: 18px !important; }
++  .bb-hero { height: 56vh !important; min-height: 380px !important; }
++  .bb-footer { padding-left: 20px !important; padding-right: 20px !important; }
++}
+-- 
+2.43.0
+
+
+From 123ecc45a11079522f00756e12998d1321ad0d06 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 14:30:15 +0000
+Subject: [PATCH 2/2] Fix mobile audit issues: invalid silk-saree.svg, touch
+ targets, small text, detail bar
+
+---
+ .../images/products/category/silk-saree.svg   |  2 +-
+ src/App.jsx                                   |  4 ++--
+ src/mobile.css                                | 21 ++++++++++++++++++-
+ 3 files changed, 23 insertions(+), 4 deletions(-)
+
+diff --git a/public/images/products/category/silk-saree.svg b/public/images/products/category/silk-saree.svg
+index 77e9ec5..f0bef37 100644
+--- a/public/images/products/category/silk-saree.svg
++++ b/public/images/products/category/silk-saree.svg
+@@ -46,5 +46,5 @@
+ 
+   <!-- Label -->
+   <text x="300" y="720" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#8B1538" text-anchor="middle">KANCHI PATTU SILK SAREE</text>
+-  <text x="300" y="755" font-family="Arial, sans-serif" font-size="16" fill="#666" text-anchor="middle">Pure Silk & Zari • Bhavani Boutique</text>
++  <text x="300" y="755" font-family="Arial, sans-serif" font-size="16" fill="#666" text-anchor="middle">Pure Silk &amp; Zari • Bhavani Boutique</text>
+ </svg>
+\ No newline at end of file
+diff --git a/src/App.jsx b/src/App.jsx
+index 578e1f1..dd26d04 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -2537,8 +2537,8 @@ export default function App() {
+ 
+       {/* PRODUCT DETAILS VIEW */}
+       {activeProductModal && (
+-        <section ref={detailPageTopRef} style={{ backgroundColor: "#ffffff", animation: "bbSmoothReveal 0.3s ease both" }}>
+-          <div style={{ backgroundColor: "#faf8f4", borderBottom: "1px solid #e5e7eb", padding: "10px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
++        <section ref={detailPageTopRef} className="bb-detail" style={{ backgroundColor: "#ffffff", animation: "bbSmoothReveal 0.3s ease both" }}>
++          <div className="bb-detail-bar" style={{ backgroundColor: "#faf8f4", borderBottom: "1px solid #e5e7eb", padding: "10px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
+             <button
+               type="button"
+               onClick={() => {
+diff --git a/src/mobile.css b/src/mobile.css
+index 4ea055c..9ed0aeb 100644
+--- a/src/mobile.css
++++ b/src/mobile.css
+@@ -171,6 +171,25 @@ html, body { overflow-x: clip; }
+   [style*="minmax(210px"] { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+   [style*="minmax(210px"] > div { padding: 10px !important; flex-direction: column; text-align: center; }
+ 
++
++  /* ----- touch-target + legibility pass (found by audit) ----- */
++  .bb-topbar > div > button { min-width: 36px; min-height: 36px; font-size: 20px !important; }
++  .bb-hero > div > button { position: relative; }
++  .bb-hero > div > button::after { content: ""; position: absolute; inset: -18px -6px; } /* bigger invisible hit area for the slide dots */
++  .bb-section button, .bb-main button, .bb-detail-grid button, .bb-footer button, .bb-footer a { min-height: 40px; }
++  .bb-detail-grid [aria-label="Share"], .bb-detail-grid button[title="Share"] { min-height: 40px; }
++  .bb-footer a:not([aria-label]), .bb-footer [style*="cursor: pointer"] { display: inline-block; padding-top: 8px; padding-bottom: 8px; }
++  .bb-footer a[aria-label] { width: 44px !important; height: 44px !important; }
++  .bb-detail-bar { padding: 8px 14px !important; flex-wrap: wrap; gap: 6px !important; }
++  .bb-detail-bar button { min-height: 40px; padding-left: 14px !important; padding-right: 14px !important; }
++  .bb-topbar > div > button { min-width: 40px; min-height: 40px; }
++  .bb-card-heart { width: 40px !important; height: 40px !important; }
++  .bb-footer li, .bb-footer [style*="minmax(220px"] button { min-height: 40px; }
++  .bb-card [style*="font-size: 10px"], .bb-card [style*="font-size: 10.5px"], .bb-m-gallery-hint, .bb-detail-grid [style*="font-size: 10px"] { font-size: 11px !important; }
++  .bb-brand div div:last-child { font-size: 9.5px !important; }
++  .bb-m-tab-label { font-size: 11px; }
++  .bb-m-tab-label { letter-spacing: 0; }
++
+   /* ----- bottom navigation ----- */
+   .bb-m-bottomnav {
+     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 85;
+@@ -216,7 +235,7 @@ html, body { overflow-x: clip; }
+   .bb-brand div div:last-child { display: none; }
+   .bb-row-track { gap: 8px !important; }
+   .bb-card h3, .bb-card-title { font-size: 12.5px !important; }
+-  .bb-m-tab-label { font-size: 9.5px; }
++  .bb-m-tab-label { font-size: 10.5px; }
+   .bb-m-sticky-price strong { font-size: 14.5px; }
+   .bb-m-sticky-buy { font-size: 14px; }
+   .bb-footer [style*="minmax(220px"], [style*="minmax(210px"] { grid-template-columns: minmax(0, 1fr) !important; }
+-- 
+2.43.0
+
